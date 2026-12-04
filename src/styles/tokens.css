@@ -1,0 +1,118 @@
+/* ==========================================================================
+ * TONY STARK OS (TSOS) — Centralized Design System Tokens
+ * Dark mode palette: #080B12, #10151F, #171D29, #F5F7FA, #94A3B8, #38BDF8, #D4AF37
+ * Light mode palette: crisp macOS-inspired frosted porcelain & slate
+ * ========================================================================== */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --tsos-bg: #080b12;
+  --tsos-bg-secondary: #10151f;
+  --tsos-surface: #10151f;
+  --tsos-surface-elevated: #171d29;
+  --tsos-text-primary: #f5f7fa;
+  --tsos-text-secondary: #94a3b8;
+  --tsos-accent: #38bdf8;
+  --tsos-accent-foreground: #080b12;
+  --tsos-gold: #d4af37;
+  --tsos-border: rgba(148, 163, 184, 0.2);
+  --tsos-border-strong: rgba(148, 163, 184, 0.34);
+
+  --tsos-glass-bg: rgba(16, 21, 31, 0.72);
+  --tsos-glass-bg-strong: rgba(16, 21, 31, 0.88);
+  --tsos-glass-menubar: rgba(10, 14, 23, 0.72);
+  --tsos-glass-dock: rgba(18, 24, 36, 0.68);
+  --tsos-glass-border: rgba(255, 255, 255, 0.12);
+  --tsos-glass-highlight: rgba(255, 255, 255, 0.08);
+  --tsos-glass-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  --tsos-window-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  --tsos-window-shadow-inactive: 0 14px 36px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.06);
+
+  --tsos-status-ok: #34d399;
+  --tsos-status-warn: #fbbf24;
+  --tsos-status-error: #f87171;
+  --tsos-status-neutral: #94a3b8;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --tsos-bg: #eef2f7;
+  --tsos-bg-secondary: #e2e8f0;
+  --tsos-surface: #ffffff;
+  --tsos-surface-elevated: #f8fafc;
+  --tsos-text-primary: #0f172a;
+  --tsos-text-secondary: #475569;
+  --tsos-accent: #0284c7;
+  --tsos-accent-foreground: #ffffff;
+  --tsos-gold: #b45309;
+  --tsos-border: rgba(15, 23, 42, 0.14);
+  --tsos-border-strong: rgba(15, 23, 42, 0.25);
+
+  --tsos-glass-bg: rgba(255, 255, 255, 0.76);
+  --tsos-glass-bg-strong: rgba(255, 255, 255, 0.9);
+  --tsos-glass-menubar: rgba(248, 250, 252, 0.78);
+  --tsos-glass-dock: rgba(255, 255, 255, 0.68);
+  --tsos-glass-border: rgba(15, 23, 42, 0.12);
+  --tsos-glass-highlight: rgba(255, 255, 255, 0.7);
+  --tsos-glass-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+  --tsos-window-shadow: 0 24px 60px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(15, 23, 42, 0.09);
+  --tsos-window-shadow-inactive: 0 12px 28px rgba(15, 23, 42, 0.1), 0 0 0 1px rgba(15, 23, 42, 0.06);
+
+  --tsos-status-ok: #047857;
+  --tsos-status-warn: #b45309;
+  --tsos-status-error: #dc2626;
+  --tsos-status-neutral: #475569;
+}
+
+:root {
+  --tsos-space-1: 4px;
+  --tsos-space-2: 8px;
+  --tsos-space-3: 12px;
+  --tsos-space-4: 16px;
+  --tsos-space-5: 20px;
+  --tsos-space-6: 24px;
+  --tsos-space-8: 32px;
+  --tsos-space-10: 40px;
+  --tsos-space-12: 48px;
+
+  --tsos-radius-sm: 10px;
+  --tsos-radius-md: 14px;
+  --tsos-radius-lg: 18px;
+  --tsos-radius-xl: 22px;
+  --tsos-radius-pill: 9999px;
+
+  --tsos-glass-blur: 20px;
+  --tsos-duration-fast: 150ms;
+  --tsos-duration-base: 200ms;
+  --tsos-duration-slow: 250ms;
+
+  --tsos-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --tsos-font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono",
+    "Courier New", monospace;
+
+  /* Dynamic assistant profile accents (default JARVIS) */
+  --tsos-arc-primary: #38bdf8;
+  --tsos-arc-secondary: #d4af37;
+
+  /* Profile preset tokens */
+  --tsos-voice-jarvis-primary: #38bdf8;
+  --tsos-voice-jarvis-secondary: #d4af37;
+  --tsos-voice-ultron-primary: #ef4444;
+  --tsos-voice-ultron-secondary: #1e293b;
+  --tsos-voice-friday-primary: #f97316;
+  --tsos-voice-friday-secondary: #facc15;
+  --tsos-voice-edith-primary: #a855f7;
+  --tsos-voice-edith-secondary: #06b6d4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --tsos-duration-fast: 0ms;
+    --tsos-duration-base: 0ms;
+    --tsos-duration-slow: 0ms;
+  }
+}

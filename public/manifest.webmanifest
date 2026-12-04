@@ -1,0 +1,9 @@
+{
+  "name": "TONY STARK OS",
+  "short_name": "TSOS",
+  "description": "Your World. Your Intelligence. Your OS. — Browser-based AI productivity desktop.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080d17",
+  "theme_color": "#38bdf8"
+}
