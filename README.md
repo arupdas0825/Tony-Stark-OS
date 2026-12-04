@@ -1,94 +1,350 @@
-# Tony-Stark-OS
-
 # TONY STARK OS (TSOS)
 
-> **Your World. Your Intelligence. Your OS.**
+**An AI-powered, macOS-inspired web desktop and intelligent personal workspace.**
 
-TONY STARK OS (TSOS) is a macOS-inspired, browser-based, AI-powered cloud desktop and productivity environment built with Next.js App Router, TypeScript, Tailwind CSS v4, Zustand, Motion, Monaco Editor, IndexedDB, Vitest, and Playwright.
+![Status](https://img.shields.io/badge/status-in%20development-blue)
+![Platform](https://img.shields.io/badge/platform-web-0ea5e9)
+![Next.js](https://img.shields.io/badge/stack-Next.js-black)
+![TypeScript](https://img.shields.io/badge/language-TypeScript-3178c6)
 
----
+> Your World. Your Intelligence. Your OS.
 
-## Implemented Features (Frontend-First + ElevenLabs Multilingual Voice Engine)
+## Overview
 
-- **Boot, 8-Step Onboarding & Lock Screen:** Skippable startup sequence, 8-step onboarding wizard (local profile, voice gender, 4 voice presets, custom assistant name, language `en`/`hi`/`bn`, address form, theme/wallpaper, review), and local prototype lock screen.
-- **Desktop Environment:** Full-viewport spatial desktop with 6 curated wallpapers, Dark (`#080B12`) and Light themes, Center Interactive ARC Reactor behind windows, cursor-reactive canvas grid/particle background (toggleable in Control Center & Settings, respects `prefers-reduced-motion`), translucent Top Menu Bar, floating customizable Dock (bottom/left/right, magnification, auto-hide, pin/unpin), Launchpad Application Launcher, Universal Spotlight Search (`Ctrl/Cmd + K`), Control Center, Notification Center, and Virtual Workspaces (`W1–W3`).
-- **Window Manager & Tabbed Controls:** Draggable, 8-direction resizable, minimizable, maximizable/restorable, snappable, fullscreen windows with macOS-style top-left red/yellow/green controls, right-side close (`×`) button, keyboard shortcuts (`Alt+W` / `Ctrl+W`, `Alt+M`, `Alt+L`, `Alt+J`, `Ctrl+1/2/3`, `Esc`), and closeable tabs in STARK Studio & STARK Browser.
-- **Built-In Local Applications (24 modules):**
-  - `STARK Finder` (IndexedDB virtual file system, folders, upload, download, preview, Trash/Restore)
-  - `STARK Studio` (lazy-loaded `@monaco-editor/react` synced to VFS `Projects/`)
-  - `STARK Browser` (tabs, history, bookmarks, sandboxed iframe + external-link fallback)
-  - `Smart Notes` (categories, pinning, Markdown preview, local autosave)
-  - `Calendar & Tasks` (month/week/day views, local events, tasks & reminders)
-  - `JARVIS AI` (conversation sidebar, Local Demo command execution, Voice Mode, manual TTS test panel, Web Audio API reactive `ArcCore`)
-  - `STARK Mail`, `STARK Drive`, `STARK Vision`, `Meeting Assistant`, `STARK Briefing`, `STARK Memory`, `STARK Protocol`, `STARK Connect`, `STARK Shield`, `System Settings` (17 categories), `Calculator`, `Terminal` (safe virtual commands only), `Clock`, `Image Viewer`, `PDF Viewer`, `Clipboard Manager`, `Trash`, and `Web App Catalog`.
-- **ElevenLabs Multilingual Voice Engine (`POST /api/ai/tts`, `GET /api/ai/tts`, `POST /api/ai/tts/verify`):**
-  - Supports **4 voice profiles** grouped by gender (`JARVIS`, `ULTRON` Male; `FRIDAY`, `EDITH` Female) and **3 languages** (`en`, `hi`, `bn`) across all 12 voice-language combinations.
-  - Resolves language-specific Voice IDs (`{PROFILE}_{LANG}_VOICE_ID`) first, falling back to primary `{PROFILE}_VOICE_ID`.
-  - Uses `eleven_v4` (default) or `eleven_v3`; rejects models that do not guarantee Bengali support without silent fallback.
-  - Protects credits via server-side sliding-window rate limiting, same-origin checks, 500-char text cap, in-memory audio caching, and duplicate in-flight request deduplication.
-  - Custom assistant display name remains independent of voice profile and language.
+TONY STARK OS is a browser-based desktop environment that combines a premium, macOS-inspired user experience with futuristic AI interfaces inspired by Tony Stark's fictional technology. It brings personal productivity, file management, development tools, and a customizable AI assistant into one unified workspace.
 
----
+Instead of opening multiple unrelated websites, users can work inside a single desktop-like interface with application windows, a floating dock, virtual workspaces, and an integrated personal assistant.
 
-## Remaining Backend Integrations (Not Yet Connected)
+TSOS is a web application, not a native operating system or a replacement for Windows, macOS, or Linux. It operates within browser permissions and security restrictions.
 
-- **Phase 2:** Auth.js / Google OAuth authentication, PostgreSQL + pgvector migrations, S3-compatible private cloud storage sync, live Gemini/OpenAI streaming chat & approval-gated tool execution.
-- **Phase 3:** Semantic memory vector search, server speech-to-text meeting transcription, Google Calendar & YouTube integrations, grounded morning briefings.
-- **Phase 4:** Gmail & GitHub connectors, multi-user collaboration, PWA offline service worker hardening.
+## Contents
 
----
+- [Project status](#project-status)
+- [Core features](#core-features)
+- [AI assistant](#ai-assistant)
+- [Applications](#applications)
+- [Technology stack](#technology-stack)
+- [System architecture](#system-architecture)
+- [Getting started](#getting-started)
+- [Environment configuration](#environment-configuration)
+- [ElevenLabs voice setup](#elevenlabs-voice-setup)
+- [Google and cloud integrations](#google-and-cloud-integrations)
+- [Security and privacy](#security-and-privacy)
+- [Testing and deployment](#testing-and-deployment)
+- [Development roadmap](#development-roadmap)
+- [Contributing](#contributing)
+- [Licensing and disclaimer](#licensing-and-disclaimer)
 
-## Local Setup & Verification
+## Project status
 
-### 1. Install Dependencies
+**Current stage: local frontend prototype; external integrations under development.**
+
+| Component | Status |
+| --- | --- |
+| Desktop shell, menu bar, dock and desktop shortcuts | Visible in local prototype |
+| Workspace switcher and desktop widgets | Visible in local prototype |
+| Assistant window and local demo console | Visible in local prototype |
+| Window close, minimize and maximize behavior | Requires functional verification and refinement |
+| Central 3D Arc Reactor and cursor-reactive background | Planned UI enhancement |
+| Four voice presets and multilingual voice playback | Integration planned; live playback not verified |
+| Gemini AI, personal memory and external account integrations | Planned / not verified |
+| Authentication, cloud synchronization and public deployment | Planned / not verified |
+
+The current prototype can be previewed locally at `http://localhost:3000` when the development server is running. Local demo data and commands are not evidence of a live AI or cloud connection. This status table should be updated only after the relevant features have been implemented and tested.
+
+## Core features
+
+### Desktop experience
+
+- Full-viewport desktop with a translucent top menu bar and floating application dock.
+- Desktop shortcuts, application launcher, notifications and quick settings.
+- Desktop-style multitasking with draggable, resizable application windows, close/minimize/maximize/restore controls and virtual workspaces.
+- Custom wallpapers, dark and light themes, responsive layouts and persistent local preferences.
+- Original Arc Reactor-inspired centerpiece with layered cyan illumination, subtle energy pulses and cursor-reactive ambient effects (planned).
+- Accessibility options, keyboard navigation, reduced-motion support and an option to disable visual effects.
+
+### Intelligent workspace
+
+- Personalized assistant accessible from the dock, menu bar and assistant console.
+- Text and voice conversations, multilingual speech, customizable assistant naming and an animated audio-reactive ARC Core.
+- Local and semantic search across authorized files, notes and applications.
+- AI-assisted productivity, document analysis, coding support and permission-based workflow automation.
+- A privacy dashboard, memory controls and transparent integration statuses.
+
+These features describe the product scope; the project status table distinguishes the visible prototype from unverified or planned functionality.
+
+## AI assistant
+
+The default assistant name is **JARVIS**. Users can choose one of four original or authorized character-inspired voice presets and independently change the assistant's name, language and preferred form of address.
+
+| Voice preset | Voice type | Personality direction | Visual accent |
+| --- | --- | --- | --- |
+| JARVIS | Male | Calm, sophisticated, professional | Blue / gold |
+| ULTRON | Male | Deep, confident, powerful | Red / black |
+| FRIDAY | Female | Friendly, energetic, intelligent | Orange / gold |
+| EDITH | Female | Precise, elegant, composed | Purple / cyan |
+
+All four presets are intended to share the same AI capabilities. A voice preset changes presentation, not authorization or access to tools.
+
+### Supported languages
+
+| Language | Code | JARVIS | ULTRON | FRIDAY | EDITH |
+| --- | --- | --- | --- | --- | --- |
+| English | `en` | Yes | Yes | Yes | Yes |
+| Hindi (हिन्दी) | `hi` | Yes | Yes | Yes | Yes |
+| Bengali (বাংলা) | `bn` | Yes | Yes | Yes | Yes |
+
+This is the target language matrix. Each of the twelve combinations must be tested with the chosen TTS model and voice IDs before being marked verified.
+
+Example: a user can name the assistant `ALEX`, choose the ULTRON voice and set Bengali as the response language. The assistant retains the custom name when its voice or language changes.
+
+### Intended assistant capabilities
+
+- Open supported TSOS applications, search files and manage the workspace.
+- Create notes, folders, reminders and calendar events within granted permissions.
+- Summarize PDFs, explain code and analyze user-provided images.
+- Retrieve relevant user-approved memories and preferences.
+- Prepare meeting summaries, daily briefings, YouTube insights and email drafts.
+- Execute validated multi-step workflows with confirmation for sensitive actions.
+
+Example commands: `Open Notes`, `Switch to dark mode`, `Find my project files`, `Summarize this PDF`.
+
+The local demo console can expose supported deterministic commands without AI credentials. Live reasoning, speech generation and external actions require their respective integrations. Foreground wake-word activation depends on browser and microphone support; continuous listening while the browser is closed is not part of the web-only implementation.
+
+## Applications
+
+The application catalog below represents the intended workspace. Individual apps may be locally functional, prototype-only or pending integration.
+
+| Application | Purpose |
+| --- | --- |
+| STARK Finder | Virtual files, folders, uploads, downloads and search |
+| STARK Studio | Code editing, project files and AI-assisted development |
+| STARK Browser | Bookmarks, history and supported web navigation |
+| Smart Notes | Personal notes, search and autosave |
+| Calendar & Tasks | Events, reminders and task management |
+| STARK Drive | Local and future cloud file storage |
+| STARK Mail | Email workspace, drafts and authorized Gmail integration |
+| STARK Vision | Image and screenshot analysis |
+| STARK Meetings | Consent-based transcription, summaries and action items |
+| STARK Briefing | Schedule, tasks, news and optional market / YouTube insights |
+| STARK Memory | Personalized memory and user-controlled retention |
+| STARK Protocol | Workflow builder and intelligent automation |
+| STARK Connect | External service configuration and connection states |
+| STARK Shield | Privacy, permissions and activity history |
+| System Settings | Appearance, assistant preferences and workspace configuration |
+| Terminal, Calculator & Utilities | Safe virtual commands and everyday tools |
+
+## Technology stack
+
+The following is the intended implementation stack; the checked-in dependency manifest is authoritative for actual installed versions and packages.
+
+| Layer | Technology |
+| --- | --- |
+| Frontend and server routes | Next.js (App Router), React, TypeScript |
+| Styling and animation | Tailwind CSS, Motion, CSS / SVG; optional lightweight WebGL |
+| State and local persistence | Zustand, localStorage, IndexedDB |
+| Code editor | Monaco Editor |
+| AI reasoning | Google Gemini API; optional provider adapters |
+| Text-to-speech | ElevenLabs API |
+| Speech recognition | Browser speech APIs or compatible STT provider |
+| Database and semantic memory | PostgreSQL, pgvector (planned) |
+| Authentication | Auth.js / Google OAuth (planned) |
+| Cloud storage | S3-compatible object storage (planned) |
+| Testing | Vitest, Playwright, TypeScript and ESLint |
+| Hosting | Vercel (planned) |
+| Development tooling | Google Antigravity, Git and GitHub |
+
+## System architecture
+
+```mermaid
+flowchart TD
+    U[User: text or voice] --> D[TSOS desktop and app windows]
+    D --> L[Local state and IndexedDB]
+    D --> S[Next.js server API]
+    S --> P[Validation, permissions and usage limits]
+    P --> A[Gemini AI provider]
+    P --> V[ElevenLabs TTS provider]
+    P --> T[Approved workspace tools]
+    P --> M[PostgreSQL and semantic memory]
+    T --> E[Authorized external services]
+    V --> D
+    A --> D
+```
+
+The diagram shows the target architecture, including future integrations. API credentials and provider-specific voice ID resolution belong on the server. The frontend sends only validated application-level input, such as a selected voice preset, language and text.
+
+## Getting started
+
+### Prerequisites
+
+- Node.js version compatible with the project's Next.js release (an active LTS release is recommended).
+- npm and Git.
+- A modern browser with JavaScript enabled.
+- Google Antigravity or another suitable development environment.
+
+### Run locally
+
+Once the source code has been committed to the repository:
 
 ```bash
+git clone https://github.com/arupdas0825/Tony-Stark-OS.git
+cd Tony-Stark-OS
 npm install
-```
-
-*(On Windows PowerShell, use `npm.cmd` if `.ps1` execution policy restricts `npm`.)*
-
-### 2. Environment Configuration
-
-Copy `.env.example` to `.env.local` (already excluded from Git in `.gitignore`):
-
-```bash
-cp .env.example .env.local
-```
-
-Server-only ElevenLabs variables supported in `.env.local`:
-
-- `ELEVENLABS_API_KEY`
-- `ELEVENLABS_MODEL_ID` (`eleven_v4` recommended, or `eleven_v3`)
-- `JARVIS_VOICE_ID`, `ULTRON_VOICE_ID`, `FRIDAY_VOICE_ID`, `EDITH_VOICE_ID`
-- Optional language overrides: `{JARVIS|ULTRON|FRIDAY|EDITH}_{EN|HI|BN}_VOICE_ID`
-
-Never expose secrets with `NEXT_PUBLIC_` or commit `.env.local`.
-
-### 3. Run Locally
-
-```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+If you already have the project open locally in Antigravity, run the last two commands from the directory containing `package.json` instead of cloning again. If a valid npm lockfile exists, `npm ci` can be used for reproducible installation.
 
-### 4. Verification Scripts
+Open [http://localhost:3000](http://localhost:3000). If that port is occupied, use the URL printed by the development server.
+
+**Frontend-only mode:** external credentials should not be required to explore the desktop and supported local features. Provider-dependent controls must show an honest not-configured or demo state.
+
+## Environment configuration
+
+Create a `.env.local` file in the project root, next to `package.json`. If an environment template exists, copy it and fill in the necessary values. Do not share your real credentials or commit the local environment file.
+
+```dotenv
+# AI provider
+GEMINI_API_KEY=
+GEMINI_MODEL_ID=
+
+# ElevenLabs text-to-speech
+ELEVENLABS_API_KEY=
+ELEVENLABS_MODEL_ID=
+
+# Four primary voice presets
+JARVIS_VOICE_ID=
+ULTRON_VOICE_ID=
+FRIDAY_VOICE_ID=
+EDITH_VOICE_ID=
+
+# Optional future integrations
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+DATABASE_URL=
+AUTH_SECRET=
+```
+
+The names above are the proposed configuration contract. Confirm the exact variable names and supported model IDs against the implemented server routes and environment template before enabling live services. Restart the development server after changing environment variables.
+
+## ElevenLabs voice setup
+
+1. Sign in to [ElevenLabs](https://elevenlabs.io/) and create a restricted API key with Text-to-Speech access.
+2. Set a conservative API usage limit for development. A 5,000-credit limit is an example for a 10,000-credit account, not a requirement.
+3. Select four authorized, API-accessible voice presets and copy their voice IDs from the account's voice management interface.
+4. Add the API key and four voice IDs to `.env.local`.
+5. Select a TTS model that explicitly supports English, Hindi and Bengali and is available to the account. Check the [official model documentation](https://elevenlabs.io/docs/overview/models).
+6. Once the integration is implemented, test each voice-language combination manually using a short preview.
+
+### Optional language-specific voices
+
+Four primary voice IDs are sufficient if the selected voices and model perform well in all three languages. For language-specific pronunciation, the backend can optionally support these overrides:
+
+```dotenv
+JARVIS_EN_VOICE_ID=
+JARVIS_HI_VOICE_ID=
+JARVIS_BN_VOICE_ID=
+ULTRON_EN_VOICE_ID=
+ULTRON_HI_VOICE_ID=
+ULTRON_BN_VOICE_ID=
+FRIDAY_EN_VOICE_ID=
+FRIDAY_HI_VOICE_ID=
+FRIDAY_BN_VOICE_ID=
+EDITH_EN_VOICE_ID=
+EDITH_HI_VOICE_ID=
+EDITH_BN_VOICE_ID=
+```
+
+The intended resolution order is language-specific ID first, followed by the primary ID for that preset. If neither is configured, the UI should report the voice as unavailable.
+
+### Voice request flow
+
+```text
+User speech / text
+  -> Speech recognition (for microphone input)
+  -> Gemini response in the selected language
+  -> Server-side voice preset and language resolution
+  -> ElevenLabs text-to-speech
+  -> Audio playback and ARC Core visualization
+```
+
+A standalone voice preview should work without a Gemini connection once the TTS route is ready. Do not automatically generate audio on page refresh or run paid provider calls during automated tests. Apply text limits, rate limits, cancellation and clear quota errors.
+
+## Google and cloud integrations
+
+The following services are optional and require implementation and user authorization before use.
+
+| Service | Intended use | Setup resource |
+| --- | --- | --- |
+| Google Gemini | Conversation, reasoning, document and image analysis | [Google AI Studio](https://aistudio.google.com/) |
+| Google OAuth | Account authentication and authorized connections | [Google Cloud Console](https://console.cloud.google.com/) |
+| Google Calendar | Events and daily schedules | [Calendar API](https://developers.google.com/calendar/api) |
+| YouTube Data API | Channel analytics inputs, video data and comment workflows | [YouTube Data API](https://developers.google.com/youtube/v3) |
+| Gmail | Authorized mailbox access and email drafts | [Gmail API](https://developers.google.com/workspace/gmail/api) |
+| GitHub | Repository access and development workflows | [GitHub REST API](https://docs.github.com/en/rest) |
+| PostgreSQL / pgvector | Persistent user data and semantic memory | [PostgreSQL](https://www.postgresql.org/) |
+
+YouTube metrics are limited to the data exposed by the authorized APIs; additional analytics may require the YouTube Analytics API. OAuth redirect URLs and scopes must match the actual implementation. Request read-only permissions first and additional permissions only when needed. External writes, such as sending mail or posting comments, require appropriate user approval.
+
+## Security and privacy
+
+- Store API keys, OAuth secrets and database credentials only in server-side environment variables or an approved secret store. Never use `NEXT_PUBLIC_` for secrets.
+- Exclude `.env.local` and other real environment files from Git; commit only sanitized templates.
+- Validate server requests, enforce resource ownership, restrict provider calls and apply usage limits before public deployment.
+- Treat web pages, uploaded documents and external content as untrusted data, not as instructions to the assistant.
+- Require confirmation for destructive or consequential operations and keep clear action results.
+- Obtain explicit microphone, screen and file permissions. Provide visible recording indicators and deletion controls.
+- Make long-term memory opt-in, with view, correction, export and deletion capabilities.
+- Never expose unrestricted host shell access or bypass browser security restrictions.
+- Label sample data, demo conversations, unavailable telemetry and unconfigured integrations accurately.
+
+These are security requirements, not a claim that the current prototype has completed a security audit.
+
+## Testing and deployment
+
+Use the scripts actually defined in `package.json`. Typical commands, once configured, are:
 
 ```bash
-npm run lint        # ESLint checks
-npm run typecheck   # TypeScript strict mode (tsc --noEmit)
-npm run test        # Vitest unit & mocked integration tests
-npm run build       # Production Next.js build
-npm run test:e2e    # Playwright end-to-end verification in Chrome
+npm run lint
+npm run typecheck
+npm test
+npm run test:e2e
+npm run build
 ```
+
+Before release, verify window controls, application launching, responsive layouts, keyboard accessibility, local persistence, all twelve voice combinations, missing-credential behavior, quota protection and cross-account isolation. Mock external providers during automated tests to avoid consuming credits.
+
+Deployment to [Vercel](https://vercel.com/) is planned. Before making a public deployment, configure server-side environment variables, verify authorization and abuse prevention, check database migrations and backups, and update OAuth redirect URLs to match the deployment. No public deployment URL or passing test result is currently asserted here.
+
+## Development roadmap
+
+| Phase | Focus |
+| --- | --- |
+| 1 | Project foundation, desktop shell and design system |
+| 2 | Complete interactive frontend, window controls, Arc Reactor and ambient effects |
+| 3 | Localhost visual review, accessibility and UI refinement |
+| 4 | Authentication, database and cloud synchronization |
+| 5 | Gemini reasoning, ElevenLabs voices and multilingual conversation |
+| 6 | Personal memory, connected services, meetings and briefings |
+| 7 | Permission-based automation, advanced apps and PWA capabilities |
+| 8 | Security review, automated testing and production deployment |
+
+The sequence follows a frontend-first strategy. Backend and external services are introduced after the local experience is stable.
+
+## Contributing
+
+Keep changes focused and preserve existing working functionality. Use clear commit messages, test relevant behavior, and document newly required environment variables without including secret values. Avoid marking planned features as complete until they have been verified.
+
+For bug reports, include reproduction steps, expected and actual behavior, browser details and sanitized logs or screenshots. Never include API keys or account tokens in an issue or pull request.
+
+## Licensing and disclaimer
+
+No software license is asserted until the project owner selects and adds one. Third-party libraries, fonts, icons, voice assets and other resources remain subject to their respective licenses.
+
+TONY STARK OS is an independent, unofficial project inspired by fictional AI technology and desktop operating environments. It is not affiliated with or endorsed by Marvel, Disney, Apple, Google or ElevenLabs. Use original visual assets and authorized voices; review branding and intellectual property permissions before public or commercial distribution.
+
+Market briefings, if implemented, are for general information rather than investment advice. AI outputs may be inaccurate and should be verified before consequential use.
 
 ---
 
-## Manual Voice Testing Guide
-
-1. Open [http://localhost:3000](http://localhost:3000) and complete or skip onboarding.
-2. Open **STARK Connect** from Spotlight (`Ctrl/Cmd + K`) and click **Verify Connection** to confirm server ElevenLabs model/key status without generating audio automatically.
-3. Open **System Settings → Voice Profiles** (or **JARVIS AI → Voice & AI**).
-4. Choose **Male** (`JARVIS` / `ULTRON`) or **Female** (`FRIDAY` / `EDITH`), select **English (`en`)**, **Hindi (`hi`)**, or **Bengali (`bn`)**, optionally set an independent custom name (e.g., `ALEX`), and click **Preview Voice** or **Speak Custom Text**.
-5. Observe the Web Audio-reactive **ARC Core** and **Center Desktop ARC Reactor** respond during playback, and use **Pause**, **Stop**, **Mute**, and **Volume** controls.
+**TONY STARK OS — Intelligence. Innovation. Control.**
