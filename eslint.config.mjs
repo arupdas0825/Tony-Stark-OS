@@ -21,13 +21,23 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    files: ["electron/**/*.cjs"],
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+    },
+  },
   globalIgnores([
     ".next/**",
+    ".electron-app/**",
+    "dist-desktop/**",
+    "release/**",
     "out/**",
     "build/**",
     "coverage/**",
     "playwright-report/**",
     "test-results/**",
+    "public/sw.js",
     "next-env.d.ts",
   ]),
 ]);

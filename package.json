@@ -1,8 +1,31 @@
 {
   "name": "tony-stark-os",
-  "version": "0.1.0",
+  "version": "0.1.0-alpha",
   "private": true,
   "description": "TONY STARK OS (TSOS) — Browser-based, AI-powered cloud desktop and productivity environment.",
+  "author": "arupdas0825",
+  "license": "MIT",
+  "homepage": "https://github.com/arupdas0825/Tony-Stark-OS#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arupdas0825/Tony-Stark-OS.git"
+  },
+  "bugs": {
+    "url": "https://github.com/arupdas0825/Tony-Stark-OS/issues"
+  },
+  "keywords": [
+    "tony-stark-os",
+    "tsos",
+    "web-desktop",
+    "nextjs",
+    "ai-workspace",
+    "pwa",
+    "electron"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "main": "electron/main.cjs",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -11,7 +34,14 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "icons:generate": "node scripts/generate-icons.mjs",
+    "desktop:prepare": "node scripts/prepare-electron-bundle.mjs",
+    "desktop:dev": "electron .",
+    "desktop:build:win": "npm run build && npm run desktop:prepare && electron-builder --win",
+    "desktop:build:mac": "npm run build && npm run desktop:prepare && electron-builder --mac",
+    "desktop:build:linux": "npm run build && npm run desktop:prepare && electron-builder --linux",
+    "release:archive": "node scripts/create-release-archive.mjs"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
@@ -32,6 +62,8 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.0",
     "jsdom": "^31.0.1",

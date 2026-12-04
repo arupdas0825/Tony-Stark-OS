@@ -300,11 +300,64 @@ YouTube metrics are limited to the data exposed by the authorized APIs; addition
 
 These are security requirements, not a claim that the current prototype has completed a security audit.
 
-## Testing and deployment
+## Packaging and distribution
 
-Use the scripts actually defined in `package.json`. Typical commands, once configured, are:
+TONY STARK OS v`0.1.0-alpha` includes packaging targets for web, PWA, Docker (GHCR), and desktop (Electron):
+
+### 1. Progressive Web App (PWA)
+
+- Manifest: `public/manifest.webmanifest`
+- Icons: `public/icons/` (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `tsos-icon.svg`)
+- Service worker: `public/sw.js` (registered in production via `src/components/pwa/PwaRegistrar.tsx`)
+- Offline fallback: `public/offline.html`
+- Security rule: `/api/*` endpoints and requests with `Authorization` headers are **never cached** by the service worker.
+
+### 2. Docker & GitHub Container Registry (GHCR)
+
+Multi-stage `Dockerfile` (Node 22 Alpine + Next.js `output: "standalone"` + non-root `nextjs` user) and `.dockerignore` exclude `.env*`, `node_modules`, and `DOCS/`.
 
 ```bash
+# Build local image (never embeds .env.local secrets)
+docker build -t ghcr.io/arupdas0825/tony-stark-os:0.1.0-alpha .
+
+# Run with runtime-only environment variables
+docker run --rm -p 3000:3000 --env-file .env.local ghcr.io/arupdas0825/tony-stark-os:0.1.0-alpha
+```
+
+### 3. Desktop Packaging (Electron + electron-builder)
+
+TSOS uses a secure Electron main process (`electron/main.cjs`) that boots the bundled Next.js standalone server on `127.0.0.1` (ephemeral port) so server-side AI routes (`/api/ai/tts`, `/api/health`) continue working without exposing secrets to the renderer (`nodeIntegration: false`, `contextIsolation: true`, `sandbox: true`).
+
+- **Runtime secrets on desktop:** Place `.env.local` in your OS user-data directory (`app.getPath("userData")/.env.local`). Never embed credentials inside installers.
+- **Build scripts:**
+  - Windows NSIS installer (`.exe`): `npm run desktop:build:win`
+  - macOS installer (`.dmg`): `npm run desktop:build:mac` *(requires macOS host or GitHub Actions `macos-latest`)*
+  - Linux AppImage (`.AppImage`): `npm run desktop:build:linux` *(requires Linux host or GitHub Actions `ubuntu-latest`)*
+
+### 4. Release Archive & Checksums
+
+```bash
+npm run release:archive
+```
+
+Generates clean `release/tony-stark-os-v0.1.0-alpha-source.zip` (excluding `.git`, `node_modules`, `.next`, `.env*`, and `DOCS/`), `release/RELEASE_NOTES.md`, and `release/SHA256SUMS.txt`.
+
+### 5. Supported Platforms & Known Limitations
+
+| Target | Status | Notes / Limitations |
+|---|---|---|
+| Modern Desktop Browsers + PWA | Verified | Chrome/Edge/Safari/Firefox; mic/wake-word features depend on browser permissions |
+| Windows Desktop (`.exe` NSIS) | Configured & buildable on Windows | Unsigned in developer preview (`0.1.0-alpha`); Windows SmartScreen warning expected until code-signed |
+| macOS Desktop (`.dmg`) | Configured via `electron-builder.yml` & GitHub Actions (`macos-latest`) | Cannot be built or signed from Windows; requires macOS runner + Apple Developer signing/notarization for public distribution |
+| Linux Desktop (`.AppImage`) | Configured via `electron-builder.yml` & GitHub Actions (`ubuntu-latest`) | Built on Linux runners; requires FUSE on older distros |
+| Docker / GHCR (`linux/amd64`) | Configured (`Dockerfile` + `.github/workflows/docker-ghcr.yml`) | Requires Docker daemon locally; GHCR publishing requires explicit `workflow_dispatch` authorization |
+
+## Testing and deployment
+
+Use the scripts actually defined in `package.json`:
+
+```bash
+npm ci
 npm run lint
 npm run typecheck
 npm test
@@ -312,9 +365,7 @@ npm run test:e2e
 npm run build
 ```
 
-Before release, verify window controls, application launching, responsive layouts, keyboard accessibility, local persistence, all twelve voice combinations, missing-credential behavior, quota protection and cross-account isolation. Mock external providers during automated tests to avoid consuming credits.
-
-Deployment to [Vercel](https://vercel.com/) is planned. Before making a public deployment, configure server-side environment variables, verify authorization and abuse prevention, check database migrations and backups, and update OAuth redirect URLs to match the deployment. No public deployment URL or passing test result is currently asserted here.
+GitHub Actions workflows in `.github/workflows/` (`ci.yml`, `docker-ghcr.yml`, `desktop-release.yml`) automate verification and create **draft** releases only on explicit manual workflow authorization. No public release or registry push happens automatically on code push.
 
 ## Development roadmap
 
@@ -339,7 +390,7 @@ For bug reports, include reproduction steps, expected and actual behavior, brows
 
 ## Licensing and disclaimer
 
-No software license is asserted until the project owner selects and adds one. Third-party libraries, fonts, icons, voice assets and other resources remain subject to their respective licenses.
+This project is licensed under the [MIT License](./LICENSE). Third-party libraries, fonts, icons, voice assets and other resources remain subject to their respective licenses.
 
 TONY STARK OS is an independent, unofficial project inspired by fictional AI technology and desktop operating environments. It is not affiliated with or endorsed by Marvel, Disney, Apple, Google or ElevenLabs. Use original visual assets and authorized voices; review branding and intellectual property permissions before public or commercial distribution.
 

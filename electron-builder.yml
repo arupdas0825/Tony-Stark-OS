@@ -1,0 +1,50 @@
+appId: dev.arupdas.tonystarkos
+productName: TONY STARK OS
+copyright: Copyright © 2026 arupdas0825
+directories:
+  output: dist-desktop
+  buildResources: build-resources
+asar: true
+files:
+  - electron/**/*
+  - build-resources/**/*
+  - package.json
+  - "!.env*"
+  - "!DOCS"
+  - "!docs"
+  - "!node_modules/**/*"
+extraResources:
+  - from: .electron-app/standalone
+    to: standalone
+    filter:
+      - "**/*"
+      - "!.env*"
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: build-resources/icon.ico
+  artifactName: TONY-STARK-OS-${version}-win-${arch}.${ext}
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+mac:
+  target:
+    - target: dmg
+      arch:
+        - x64
+        - arm64
+  icon: build-resources/icon.png
+  category: public.app-category.productivity
+  artifactName: TONY-STARK-OS-${version}-mac-${arch}.${ext}
+linux:
+  target:
+    - target: AppImage
+      arch:
+        - x64
+  icon: build-resources/icon.png
+  category: Utility
+  artifactName: TONY-STARK-OS-${version}-linux-${arch}.${ext}

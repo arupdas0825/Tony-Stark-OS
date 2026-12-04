@@ -5,6 +5,9 @@
 
 # Next.js build outputs
 /.next/
+/.electron-app/
+/dist-desktop/
+/release/
 /out/
 /build/
 /dist/

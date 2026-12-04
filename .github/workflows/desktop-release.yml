@@ -1,0 +1,99 @@
+name: Desktop & Release Packaging
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag (e.g. v0.1.0-alpha)"
+        type: string
+        required: true
+        default: "v0.1.0-alpha"
+      create_draft_release:
+        description: "Explicitly create a DRAFT GitHub release after artifacts build"
+        type: boolean
+        required: true
+        default: false
+
+jobs:
+  source-archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npm test
+      - run: node scripts/create-release-archive.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: source-and-notes
+          path: |
+            release/*.zip
+            release/RELEASE_NOTES.md
+
+  build-desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            script: npm run desktop:build:win
+            artifact: win-installer
+            path: dist-desktop/*.exe
+          - os: macos-latest
+            script: npm run desktop:build:mac
+            artifact: mac-installer
+            path: dist-desktop/*.dmg
+          - os: ubuntu-latest
+            script: npm run desktop:build:linux
+            artifact: linux-appimage
+            path: dist-desktop/*.AppImage
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npm run icons:generate
+      - run: ${{ matrix.script }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.path }}
+
+  assemble-draft-release:
+    needs: [source-archive, build-desktop]
+    if: github.event.inputs.create_draft_release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    environment: release-approval
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+          merge-multiple: true
+
+      - name: Generate combined SHA256SUMS.txt
+        working-directory: release-artifacts
+        run: |
+          sha256sum *.zip *.exe *.dmg *.AppImage > SHA256SUMS.txt
+
+      - name: Create Draft GitHub Release (requires manual publish)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.release_tag }}
+          name: TONY STARK OS ${{ github.event.inputs.release_tag }}
+          body_path: release-artifacts/RELEASE_NOTES.md
+          draft: true
+          prerelease: true
+          files: |
+            release-artifacts/*.zip
+            release-artifacts/*.exe
+            release-artifacts/*.dmg
+            release-artifacts/*.AppImage
+            release-artifacts/SHA256SUMS.txt
