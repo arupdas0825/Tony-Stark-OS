@@ -14,12 +14,15 @@ export function StarkVisionApp() {
   const sampleImage = vfsNodes.find((n) => n.id === "vfs-img-arc");
   const [previewUrl, setPreviewUrl] = useState<string>(sampleImage?.dataUrl ?? "");
   const [fileName, setFileName] = useState<string>(sampleImage?.name ?? "No image loaded");
-  const [prompt, setPrompt] = useState("Inspect layout, visual geometry, and text clarity");
+  const [prompt, setPrompt] = useState("");
+  const image = useRef<HTMLImageElement>(null);
+  const [decoded, setDecoded] = useState(false);
 
   const handleFile = (file: File | undefined) => {
     if (!file || !file.type.startsWith("image/")) return;
     const reader = new FileReader();
     reader.onload = () => {
+      setDecoded(false);
       setPreviewUrl(String(reader.result ?? ""));
       setFileName(file.name);
     };
@@ -28,14 +31,16 @@ export function StarkVisionApp() {
 
   const handleAnalyze = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!previewUrl) return;
+    const width = image.current?.naturalWidth;
+    const height = image.current?.naturalHeight;
+    if (!width || !height) return;
+    const orientation = width === height ? "Square" : width > height ? "Landscape" : "Portrait";
     addVisionAnalysis({
       fileName,
       dataUrl: previewUrl,
-      prompt: prompt.trim() || "Describe image",
-      isDemo: true,
-      response:
-        "[Provider Unconfigured — Local Preview Only] Multimodal AI vision analysis requires GEMINI_API_KEY or OPENAI_API_KEY configured on the server in Phase 2/4. Image preview and local history remain functional.",
+      prompt: prompt.trim() || "Image dimensions",
+      isDemo: false,
+      response: `${width} × ${height} px · ${orientation} · ${(width * height / 1_000_000).toFixed(2)} MP`,
     });
   };
 
@@ -47,7 +52,7 @@ export function StarkVisionApp() {
             <Eye className="h-4 w-4 text-[var(--tsos-accent)]" />
             <h2 className="text-sm font-semibold">STARK Vision Workspace</h2>
           </div>
-          <StatusBadge tone="warn" label="AI Image Analysis Requires Provider Connection" />
+          <StatusBadge tone="neutral" label="On-device inspection" />
         </div>
 
         <div
@@ -61,6 +66,9 @@ export function StarkVisionApp() {
           {previewUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
+              ref={image}
+              onLoad={() => setDecoded(true)}
+              onError={() => setDecoded(false)}
               src={previewUrl}
               alt={fileName}
               className="max-h-72 rounded-xl border border-[var(--tsos-border)] object-contain shadow-lg"
@@ -91,12 +99,12 @@ export function StarkVisionApp() {
             type="text"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Ask STARK Vision about this image..."
+            aria-label="Inspection note" placeholder="Add an inspection note (optional)"
             className="flex-1 rounded-xl border border-[var(--tsos-border)] bg-[var(--tsos-surface-elevated)] px-3 py-2 text-xs"
           />
-          <Button type="submit" size="sm" variant="primary">
+          <Button disabled={!decoded} type="submit" size="sm" variant="primary">
             <Send className="h-3.5 w-3.5" />
-            Record Analysis Request
+            Inspect image
           </Button>
         </form>
       </div>
@@ -109,7 +117,7 @@ export function StarkVisionApp() {
         <div className="flex-1 space-y-3 overflow-y-auto">
           {visionHistory.length === 0 ? (
             <p className="text-xs text-[var(--tsos-text-secondary)]">
-              Upload an image and submit a prompt to inspect the analysis workflow.
+              Inspect an image to save its dimensions and your notes here.
             </p>
           ) : (
             visionHistory.map((item) => (
@@ -118,7 +126,7 @@ export function StarkVisionApp() {
                 className="rounded-xl border border-[var(--tsos-border)] bg-[var(--tsos-surface-elevated)] p-3 text-xs"
               >
                 <p className="font-semibold">{item.fileName}</p>
-                <p className="mt-1 text-[var(--tsos-accent)]">Prompt: {item.prompt}</p>
+                <p className="mt-1 text-[var(--tsos-accent)]">{item.prompt}</p>
                 <p className="mt-1.5 text-[11px] text-[var(--tsos-text-secondary)]">
                   {item.response}
                 </p>

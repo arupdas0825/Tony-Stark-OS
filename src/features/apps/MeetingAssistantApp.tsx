@@ -14,7 +14,6 @@ export function MeetingAssistantApp() {
   const [consent, setConsent] = useState(false);
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
-  const [micStatus, setMicStatus] = useState<string>("Not checked");
 
   useEffect(() => {
     if (!recording) return;
@@ -24,19 +23,10 @@ export function MeetingAssistantApp() {
 
   const active = meetings.find((m) => m.id === selectedId) ?? meetings[0];
 
-  const handleStart = async () => {
+  const [minutes, setMinutes] = useState("");
+  const handleStart = () => {
     if (!consent) return;
-    if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        stream.getTracks().forEach((t) => t.stop());
-        setMicStatus("Microphone granted (Local timer active; server STT unconfigured)");
-      } catch {
-        setMicStatus("Microphone denied or unavailable — running consent timer only");
-      }
-    } else {
-      setMicStatus("MediaDevices API unavailable");
-    }
+    setMinutes("");
     setSeconds(0);
     setRecording(true);
   };
@@ -47,10 +37,10 @@ export function MeetingAssistantApp() {
       title: title.trim() || "Untitled Meeting",
       durationSeconds: seconds,
       consentGranted: consent,
-      isSample: true,
-      transcript: `[Sample / Unconfigured STT] Recorded ${seconds}s with explicit consent. Server speech transcription connects in Phase 3.`,
-      summary: "Local session saved without raw audio retention.",
-      actionItems: ["Configure server transcription in Phase 3"],
+      isSample: false,
+      transcript: minutes.trim() || "No meeting notes entered.",
+      summary: `Session lasted ${Math.floor(seconds / 60)}m ${seconds % 60}s.`,
+      actionItems: minutes.split("\n").filter((line) => /^- \[ \] /.test(line)).map((line) => line.slice(6)),
     });
   };
 
@@ -105,7 +95,7 @@ export function MeetingAssistantApp() {
               className="min-w-[200px] flex-1 bg-transparent text-base font-semibold focus:outline-none"
             />
             <div className="flex items-center gap-2">
-              {recording && <StatusBadge tone="error" label={`REC ${formattedTimer}`} />}
+              {recording && <StatusBadge tone="error" label={`Session · ${formattedTimer}`} />}
               {!recording && (
                 <span className="font-mono text-sm text-[var(--tsos-text-secondary)]">
                   {formattedTimer}
@@ -117,9 +107,10 @@ export function MeetingAssistantApp() {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <Toggle
               checked={consent}
-              onChange={setConsent}
-              label="Participant Recording Consent"
-              description="Required before starting. Raw audio is not persisted by default."
+              onChange={(value) => { if (!recording) setConsent(value); }}
+              disabled={recording}
+              label="Participants agree to meeting notes"
+              description="Notes are saved on this device."
             />
 
             <div className="flex gap-2">
@@ -137,9 +128,9 @@ export function MeetingAssistantApp() {
             </div>
           </div>
 
-          <p className="text-[11px] text-[var(--tsos-text-secondary)]">
-            Microphone status: {micStatus}
-          </p>
+          {recording && <textarea value={minutes} onChange={(e) => setMinutes(e.target.value)}
+            aria-label="Meeting notes" placeholder="Write meeting notes. Start an action item with - [ ]"
+            className="min-h-24 w-full rounded-xl border border-[var(--tsos-border)] bg-[var(--tsos-surface)] p-3 text-sm" />}
         </div>
 
         {active && (
@@ -147,7 +138,7 @@ export function MeetingAssistantApp() {
             <div className="rounded-xl border border-[var(--tsos-border)] bg-[var(--tsos-surface-elevated)] p-4">
               <div className="mb-2 flex items-center justify-between">
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--tsos-text-secondary)]">
-                  Transcript Panel
+                  Meeting notes
                 </h4>
                 {active.isSample && <StatusBadge tone="warn" label="Sample / STT Unconfigured" />}
               </div>

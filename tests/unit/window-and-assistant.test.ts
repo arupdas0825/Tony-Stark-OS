@@ -9,6 +9,29 @@ describe("Window manager store", () => {
     useWindowStore.getState().resetWindows();
   });
 
+  it("keeps focus in the visible workspace and restores a minimized maximized window", () => {
+    const store = useWindowStore.getState();
+    store.openApp("notes", 1);
+    const notes = useWindowStore.getState().activeWindowId!;
+    store.toggleMaximizeWindow(notes);
+    store.minimizeWindow(notes);
+    store.openApp("calculator", 2);
+    store.activateWorkspace(1);
+    expect(useWindowStore.getState().activeWindowId).toBeNull();
+    store.openApp("notes", 1);
+    expect(useWindowStore.getState().windows.find((win) => win.id === notes)?.mode).toBe("maximized");
+    store.closeWindow(notes);
+    expect(useWindowStore.getState().activeWindowId).toBeNull();
+  });
+
+  it("recovers valid saved windows alongside malformed entries", () => {
+    const store = useWindowStore.getState();
+    store.openApp("notes");
+    window.localStorage.setItem("tsos.windows.v1", JSON.stringify([null, ...useWindowStore.getState().windows]));
+    store.hydrate();
+    expect(useWindowStore.getState().windows.map((win) => win.appId)).toEqual(["notes"]);
+  });
+
   it("opens, focuses, minimizes, maximizes, restores, moves, resizes, and closes windows", () => {
     const store = useWindowStore.getState();
 

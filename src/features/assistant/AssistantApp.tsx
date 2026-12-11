@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useDictation } from "./use-dictation";
+import type { ElevenLabsStatusSnapshot } from "@/lib/contracts/tools";
+import { useState, useEffect } from "react";
 import {
   Activity,
   Brain,
@@ -52,6 +54,8 @@ const SUGGESTED_COMMANDS = [
   "Switch to light theme",
   "Switch to dark theme",
   "Show system status",
+  "Show my tasks",
+  "Create note: Project ideas",
 ];
 
 export interface AssistantAppProps {
@@ -99,7 +103,21 @@ export function AssistantApp({ immersive = false, onToggleImmersive }: Assistant
   const [threadSearch, setThreadSearch] = useState("");
   const [voiceMode, setVoiceMode] = useState(false);
   const [attachedFileName, setAttachedFileName] = useState<string | null>(null);
-  const [micNotice, setMicNotice] = useState<string | null>(null);
+  const dictation = useDictation(prefs.language, (text) => setInput((value) => [value, text].filter(Boolean).join(" ")));
+  const micNotice = dictation.listening ? "Listening… click the microphone to stop." : dictation.notice;
+  const [voiceStatus, setVoiceStatus] = useState<ElevenLabsStatusSnapshot | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/ai/tts", { signal: controller.signal, cache: "no-store" })
+      .then(async (response) => { if (response.ok) setVoiceStatus(await response.json()); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [tab]);
+  const selectedVoice = voiceStatus?.voiceMatrix.find((cell) =>
+    cell.voiceProfile === prefs.voiceProfile && cell.language === prefs.language);
+  const voiceLabel = !voiceStatus ? "Voice status unavailable" :
+    !selectedVoice?.configured || !voiceStatus.apiKeyConfigured ? "Voice setup required" :
+    !voiceStatus.modelSupported || ["error", "quota_exceeded"].includes(voiceStatus.status) ? "Voice service unavailable" : "Voice configured";
   const [selectedGender, setSelectedGender] = useState<VoiceGroup>(
     deriveVoiceGroup(prefs.voiceProfile),
   );
@@ -150,54 +168,36 @@ export function AssistantApp({ immersive = false, onToggleImmersive }: Assistant
       } else {
         reply = `[Local Demo Response] Could not match an application named "${target}". Try "Open Notes", "Open Finder", "Open STARK Studio", or "Open Calculator".`;
       }
+    } else if (/^(?:create note|add task):\s*\S/i.test(trimmed)) {
+      const title = trimmed.slice(trimmed.indexOf(":") + 1).trim();
+      const data = useWorkspaceDataStore.getState();
+      if (lower.startsWith("create note:")) {
+        const note = data.saveNote({ title, content: "", category: "Personal" });
+        useWorkspaceStore.getState().selectNote(note.id);
+        executedAction = "Created note";
+      } else {
+        data.addTask({ title, priority: "medium", completed: false, reminderEnabled: false });
+        executedAction = "Added task";
+      }
+      reply = `${executedAction}: ${title}`;
+    } else if (lower === "show my tasks") {
+      const pending = useWorkspaceDataStore.getState().tasks.filter((task) => !task.completed);
+      reply = pending.length ? pending.map((task) => task.title).join("\n") : "You have no pending tasks.";
     } else if (lower.includes("status") || lower.includes("provider")) {
       reply = `[Local Demo Response] ${displayName} (${prefs.voiceProfile} · ${LANGUAGE_LABELS[prefs.language]}) is ready. Gemini LLM reasoning is unconfigured; ElevenLabs multilingual voice synthesis can be tested manually under Voice & AI.`;
     } else {
-      reply = `[Local Demo Response — Gemini LLM not configured] Received "${trimmed}". Local UI commands ("Open Notes", "Switch to light theme") execute directly, and manual ElevenLabs voice testing is available in the Voice & AI tab.`;
+      reply = 'Try “Open Notes”, “Create note: Project ideas”, “Add task: Review notes”, or “Show my tasks”.';
     }
 
-    logAudit(displayName, executedAction ?? "Local demo response", trimmed.slice(0, 40));
+    logAudit(displayName, executedAction ?? "Local assistant reply", trimmed.slice(0, 40));
 
-    window.setTimeout(() => {
-      appendThreadMessage(activeThread.id, {
-        role: "assistant",
-        content: reply,
-        isDemo: true,
-        executedAction,
-      });
-      setCoreState(muted ? "muted" : "idle");
-    }, 220);
-  };
-
-  const handleMicToggle = async () => {
-    if (muted) {
-      setMuted(false);
-      setMicNotice(null);
-      return;
-    }
-
-    if (coreState === "listening") {
-      setCoreState("idle");
-      return;
-    }
-
-    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-      setCoreState("error");
-      setMicNotice("Browser microphone API is unavailable in this environment. Use text input below.");
-      return;
-    }
-
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach((track) => track.stop());
-      setCoreState("listening");
-      setMicNotice(
-        "Microphone permission granted. Live speech-to-text requires a configured STT provider; type a command or press Stop.",
-      );
-    } catch {
-      setCoreState("error");
-      setMicNotice("Microphone permission was denied or unavailable. Text input remains active.");
-    }
+    appendThreadMessage(activeThread.id, {
+      role: "assistant",
+      content: reply,
+      isDemo: !executedAction,
+      executedAction,
+    });
+    setCoreState(muted ? "muted" : "idle");
   };
 
   const handleGenderSelect = (group: VoiceGroup) => {
@@ -312,7 +312,7 @@ export function AssistantApp({ immersive = false, onToggleImmersive }: Assistant
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--tsos-border)] px-4 py-2.5">
           <div className="flex items-center gap-2">
-            <StatusBadge tone="neutral" label="Gemini Unconfigured · ElevenLabs Ready" />
+            <StatusBadge tone="neutral" label={voiceLabel} />
             <span className="hidden text-[11px] text-[var(--tsos-text-secondary)] sm:inline">
               {prefs.voiceProfile} ({LANGUAGE_LABELS[prefs.language]}) · Wake: &ldquo;{wakePhrase}
               &rdquo;
@@ -508,11 +508,12 @@ export function AssistantApp({ immersive = false, onToggleImmersive }: Assistant
                 <Button
                   type="button"
                   size="sm"
-                  variant={coreState === "listening" ? "primary" : "secondary"}
-                  onClick={handleMicToggle}
+                  variant={dictation.listening ? "primary" : "secondary"}
+                  onClick={dictation.toggle}
+                  aria-pressed={dictation.listening}
                   aria-label="Toggle microphone"
                 >
-                  {muted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                  {dictation.listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
                 </Button>
 
                 <input

@@ -41,7 +41,7 @@ export function SpotlightOverlay({ onOpenApp }: SpotlightOverlayProps) {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const [recentSearches, setRecentSearches] = useState<string[]>(() =>
-    loadLocalJson<string[]>(RECENT_SEARCH_KEY, ["STARK Studio", "Voice Profiles", "arc-core.ts"]),
+    loadLocalJson<string[]>(RECENT_SEARCH_KEY, []),
   );
 
   const close = () => setSpotlightOpen(false);
@@ -81,6 +81,7 @@ export function SpotlightOverlay({ onOpenApp }: SpotlightOverlayProps) {
             openInStudio(node.id);
             onOpenApp("studio");
           } else {
+            useWorkspaceStore.getState().revealFile(node.id);
             onOpenApp("finder");
           }
         },
@@ -99,7 +100,7 @@ export function SpotlightOverlay({ onOpenApp }: SpotlightOverlayProps) {
         category: "Notes",
         title: note.title,
         subtitle: `${note.category} Note`,
-        onSelect: () => onOpenApp("notes"),
+        onSelect: () => { useWorkspaceStore.getState().selectNote(note.id); onOpenApp("notes"); },
       }));
 
     const settingsCats = [

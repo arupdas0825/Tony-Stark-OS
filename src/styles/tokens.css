@@ -20,13 +20,13 @@
   --tsos-border: rgba(148, 163, 184, 0.2);
   --tsos-border-strong: rgba(148, 163, 184, 0.34);
 
-  --tsos-glass-bg: rgba(16, 21, 31, 0.72);
+  --tsos-glass-bg: rgba(20, 30, 45, 0.86);
   --tsos-glass-bg-strong: rgba(16, 21, 31, 0.88);
   --tsos-glass-menubar: rgba(10, 14, 23, 0.72);
   --tsos-glass-dock: rgba(18, 24, 36, 0.68);
   --tsos-glass-border: rgba(255, 255, 255, 0.12);
   --tsos-glass-highlight: rgba(255, 255, 255, 0.08);
-  --tsos-glass-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  --tsos-glass-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 12px 36px rgba(1, 6, 16, .36);
   --tsos-window-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.1);
   --tsos-window-shadow-inactive: 0 14px 36px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.06);
 
@@ -45,7 +45,7 @@
   --tsos-surface-elevated: #f8fafc;
   --tsos-text-primary: #0f172a;
   --tsos-text-secondary: #475569;
-  --tsos-accent: #0284c7;
+  --tsos-accent: #036b9b;
   --tsos-accent-foreground: #ffffff;
   --tsos-gold: #b45309;
   --tsos-border: rgba(15, 23, 42, 0.14);
@@ -84,7 +84,7 @@
   --tsos-radius-xl: 22px;
   --tsos-radius-pill: 9999px;
 
-  --tsos-glass-blur: 20px;
+  --tsos-glass-blur: 16px;
   --tsos-duration-fast: 150ms;
   --tsos-duration-base: 200ms;
   --tsos-duration-slow: 250ms;

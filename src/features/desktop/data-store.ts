@@ -496,8 +496,18 @@ export const useWorkspaceDataStore = create<WorkspaceDataStore>((set, get) => ({
   },
 
   moveVfsNode: (id, targetParentId) => {
-    if (id === targetParentId) return;
-    const next = get().vfsNodes.map((n) =>
+    const nodes = get().vfsNodes;
+    const source = nodes.find((node) => node.id === id);
+    let parent = nodes.find((node) => node.id === targetParentId);
+    if (!source || source.trashed || source.systemFolder || !parent || parent.kind !== "folder") return;
+    const visited = new Set([id]);
+    while (parent) {
+      if (visited.has(parent.id) || parent.trashed) return;
+      visited.add(parent.id);
+      const ancestorId: string | null = parent.parentId;
+      parent = nodes.find((node) => node.id === ancestorId);
+    }
+    const next = nodes.map((n) =>
       n.id === id ? { ...n, parentId: targetParentId, updatedAt: nowIso() } : n,
     );
     set({ vfsNodes: next });

@@ -9,8 +9,8 @@ export function clampWindowBounds(
   viewport: WindowSize,
   minSize: WindowSize = { width: 280, height: 220 },
 ): WindowBounds {
-  const safeViewportWidth = Math.max(viewport.width, minSize.width);
-  const safeViewportHeight = Math.max(viewport.height, minSize.height);
+  const safeViewportWidth = Math.max(1, viewport.width);
+  const safeViewportHeight = Math.max(1, viewport.height);
 
   const width = Math.min(Math.max(bounds.width, minSize.width), safeViewportWidth);
   const height = Math.min(Math.max(bounds.height, minSize.height), safeViewportHeight);

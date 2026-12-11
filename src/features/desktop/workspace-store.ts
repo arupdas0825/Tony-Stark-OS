@@ -1,3 +1,4 @@
+import { useWindowStore } from "@/features/windows/window-store";
 import { create } from "zustand";
 import type { AppId } from "@/lib/contracts/desktop";
 import {
@@ -23,6 +24,10 @@ export interface WorkspaceUiState {
   notificationCenterOpen: boolean;
   assistantDrawerOpen: boolean;
   assistantImmersive: boolean;
+  selectedNoteId: string | null;
+  selectNote: (id: string) => void;
+  finderTarget: { id: string } | null;
+  revealFile: (id: string) => void;
   selectedSettingsTab: string;
   previewImageNodeId: string | null;
   hydrate: () => void;
@@ -73,6 +78,10 @@ export const useWorkspaceStore = create<WorkspaceUiState>((set, get) => ({
   notificationCenterOpen: false,
   assistantDrawerOpen: false,
   assistantImmersive: false,
+  selectedNoteId: null,
+  selectNote: (selectedNoteId) => set({ selectedNoteId }),
+  finderTarget: null,
+  revealFile: (id) => set({ finderTarget: { id } }),
   selectedSettingsTab: "General",
   previewImageNodeId: null,
 
@@ -159,6 +168,7 @@ export const useWorkspaceStore = create<WorkspaceUiState>((set, get) => ({
   setActiveWorkspace: (activeWorkspace) => {
     if (activeWorkspace >= 1 && activeWorkspace <= 3) {
       get().updatePrefs({ activeWorkspace });
+      useWindowStore.getState().activateWorkspace(activeWorkspace);
     }
   },
 

@@ -38,6 +38,7 @@ const eslintConfig = defineConfig([
     "playwright-report/**",
     "test-results/**",
     "public/sw.js",
+    "public/vendor/monaco/**",
     "next-env.d.ts",
   ]),
 ]);

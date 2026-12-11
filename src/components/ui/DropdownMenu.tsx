@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 export interface DropdownMenuItem {
   id: string;
@@ -29,11 +29,29 @@ export function DropdownMenu({
   className = "",
   header,
 }: DropdownMenuProps) {
+  const menu = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const trigger = document.activeElement;
+    menu.current?.querySelector<HTMLElement>("button:enabled")?.focus();
+    return () => {
+      if (trigger instanceof HTMLElement && (!document.activeElement || document.activeElement === document.body)) trigger.focus();
+    };
+  }, [open]);
   if (!open) return null;
 
   return (
     <div
+      ref={menu}
       role="menu"
+      onKeyDown={(event) => {
+        const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button:enabled"));
+        const index = items.indexOf(document.activeElement as HTMLButtonElement);
+        const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: items.length - 1 }[event.key as "ArrowDown" | "ArrowUp" | "Home" | "End"];
+        if (next === undefined || !items.length) return;
+        event.preventDefault();
+        items[(next + items.length) % items.length]?.focus();
+      }}
       className={[
         "absolute top-full z-[110] mt-1.5 min-w-[210px] rounded-[var(--tsos-radius-sm)]",
         "border border-[var(--tsos-glass-border)] bg-[var(--tsos-glass-bg-strong)]",

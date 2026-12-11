@@ -4,6 +4,8 @@ import { clampWindowBounds } from "@/features/windows";
 import type { AppId, WindowBounds, WindowSize, WindowState } from "@/lib/contracts/desktop";
 import { loadLocalJson, saveLocalJson } from "@/lib/storage/workspace-storage";
 
+import { WindowStateSchema } from "@/lib/contracts/desktop";
+
 const WINDOWS_STORAGE_KEY = "tsos.windows.v1";
 const MENU_BAR_HEIGHT = 34;
 const DOCK_CLEARANCE = 76;
@@ -23,6 +25,7 @@ export interface WindowManagerState {
   activeWindowId: string | null;
   hydrated: boolean;
   hydrate: () => void;
+  activateWorkspace: (workspaceId: number) => void;
   openApp: (appId: AppId, workspaceId?: number) => void;
   closeWindow: (id: string) => void;
   closeActiveWindow: () => void;
@@ -31,9 +34,11 @@ export interface WindowManagerState {
   minimizeAll: (workspaceId: number) => void;
   toggleMaximizeWindow: (id: string) => void;
   toggleFullscreenWindow: (id: string) => void;
-  moveWindow: (id: string, x: number, y: number) => void;
-  resizeWindow: (id: string, bounds: WindowBounds) => void;
+  moveWindow: (id: string, x: number, y: number, persist?: boolean) => void;
+  resizeWindow: (id: string, bounds: WindowBounds, persist?: boolean) => void;
   snapWindow: (id: string, target: "left" | "right" | "top") => void;
+  fitViewport: () => void;
+  saveGeometry: () => void;
   resetWindows: () => void;
 }
 
@@ -49,7 +54,10 @@ export const useWindowStore = create<WindowManagerState>((set, get) => ({
   hydrate: () => {
     const saved = loadLocalJson<WindowState[]>(WINDOWS_STORAGE_KEY, []);
     const viewport = getDesktopViewport();
-    const sanitized = saved.map((win) => {
+    const sanitized = (Array.isArray(saved) ? saved : []).flatMap((entry) => {
+      const parsed = WindowStateSchema.safeParse(entry);
+      if (!parsed.success) return [];
+      const win = parsed.data;
       const def = getAppDefinition(win.appId);
       const minSize = def?.minSize ?? { width: 320, height: 240 };
       return {
@@ -68,6 +76,12 @@ export const useWindowStore = create<WindowManagerState>((set, get) => ({
     });
   },
 
+  activateWorkspace: (workspaceId) => {
+    const top = get().windows.filter((w) => w.workspaceId === workspaceId && w.mode !== "minimized")
+      .sort((a, b) => b.zIndex - a.zIndex)[0];
+    set({ activeWindowId: top?.id ?? null });
+  },
+
   openApp: (appId, workspaceId = 1) => {
     const def = getAppDefinition(appId);
     if (!def) return;
@@ -83,7 +97,7 @@ export const useWindowStore = create<WindowManagerState>((set, get) => ({
         w.id === existing.id
           ? {
               ...w,
-              mode: w.mode === "minimized" ? ("normal" as const) : w.mode,
+              mode: w.mode === "minimized" ? (w.previousMode ?? "normal") : w.mode,
               zIndex: maxZ + 1,
             }
           : w,
@@ -128,8 +142,9 @@ export const useWindowStore = create<WindowManagerState>((set, get) => ({
 
   closeWindow: (id) => {
     const next = get().windows.filter((w) => w.id !== id);
+    const workspaceId = get().windows.find((w) => w.id === id)?.workspaceId;
     const top = [...next]
-      .filter((w) => w.mode !== "minimized")
+      .filter((w) => w.workspaceId === workspaceId && w.mode !== "minimized")
       .sort((a, b) => b.zIndex - a.zIndex)[0];
     persistWindows(next);
     set({
@@ -144,13 +159,14 @@ export const useWindowStore = create<WindowManagerState>((set, get) => ({
   },
 
   focusWindow: (id) => {
+    if (get().activeWindowId === id || !get().windows.some((w) => w.id === id)) return;
     const current = get().windows;
     const maxZ = current.reduce((acc, w) => Math.max(acc, w.zIndex), 10);
     const next = current.map((w) =>
       w.id === id
         ? {
             ...w,
-            mode: w.mode === "minimized" ? ("normal" as const) : w.mode,
+            mode: w.mode === "minimized" ? (w.previousMode ?? "normal") : w.mode,
             zIndex: maxZ + 1,
           }
         : w,
@@ -161,10 +177,11 @@ export const useWindowStore = create<WindowManagerState>((set, get) => ({
 
   minimizeWindow: (id) => {
     const next = get().windows.map((w) =>
-      w.id === id ? { ...w, mode: "minimized" as const } : w,
+      w.id === id ? { ...w, previousMode: w.mode === "minimized" ? w.previousMode : w.mode, mode: "minimized" as const } : w,
     );
+    const workspaceId = get().windows.find((w) => w.id === id)?.workspaceId;
     const top = [...next]
-      .filter((w) => w.mode !== "minimized")
+      .filter((w) => w.workspaceId === workspaceId && w.mode !== "minimized")
       .sort((a, b) => b.zIndex - a.zIndex)[0];
     persistWindows(next);
     set({
@@ -175,7 +192,7 @@ export const useWindowStore = create<WindowManagerState>((set, get) => ({
 
   minimizeAll: (workspaceId) => {
     const next = get().windows.map((w) =>
-      w.workspaceId === workspaceId ? { ...w, mode: "minimized" as const } : w,
+      w.workspaceId === workspaceId ? { ...w, previousMode: w.mode === "minimized" ? w.previousMode : w.mode, mode: "minimized" as const } : w,
     );
     persistWindows(next);
     set({ windows: next, activeWindowId: null });
@@ -235,7 +252,7 @@ export const useWindowStore = create<WindowManagerState>((set, get) => ({
     set({ windows: next, activeWindowId: id });
   },
 
-  moveWindow: (id, x, y) => {
+  moveWindow: (id, x, y, persist = true) => {
     const viewport = getDesktopViewport();
     const next = get().windows.map((w) => {
       if (w.id !== id) return w;
@@ -244,11 +261,11 @@ export const useWindowStore = create<WindowManagerState>((set, get) => ({
       const updated = { ...w.bounds, x: clampedX, y: clampedY };
       return { ...w, bounds: updated, restoreBounds: updated, mode: "normal" as const };
     });
-    persistWindows(next);
+    if (persist) persistWindows(next);
     set({ windows: next });
   },
 
-  resizeWindow: (id, bounds) => {
+  resizeWindow: (id, bounds, persist = true) => {
     const viewport = getDesktopViewport();
     const next = get().windows.map((w) => {
       if (w.id !== id) return w;
@@ -258,7 +275,7 @@ export const useWindowStore = create<WindowManagerState>((set, get) => ({
       clamped.y = Math.max(MENU_BAR_HEIGHT + 2, clamped.y);
       return { ...w, bounds: clamped, restoreBounds: clamped, mode: "normal" as const };
     });
-    persistWindows(next);
+    if (persist) persistWindows(next);
     set({ windows: next });
   },
 
@@ -287,6 +304,24 @@ export const useWindowStore = create<WindowManagerState>((set, get) => ({
     persistWindows(next);
     set({ windows: next, activeWindowId: id });
   },
+
+  fitViewport: () => {
+    const viewport = getDesktopViewport();
+    const next = get().windows.map((win) => {
+      const fit = (bounds: WindowBounds) => {
+        const result = clampWindowBounds(bounds, viewport, getAppDefinition(win.appId)?.minSize);
+        return { ...result, y: Math.max(MENU_BAR_HEIGHT, result.y) };
+      };
+      const mode = win.mode === "minimized" ? win.previousMode : win.mode;
+      const bounds = mode === "fullscreen" ? { x: 0, y: MENU_BAR_HEIGHT, ...viewport } :
+        mode === "maximized" ? { x: 8, y: MENU_BAR_HEIGHT + 6, width: viewport.width - 16, height: Math.max(1, viewport.height - DOCK_CLEARANCE - 6) } : fit(win.bounds);
+      return { ...win, bounds, restoreBounds: fit(win.restoreBounds) };
+    });
+    persistWindows(next);
+    set({ windows: next });
+  },
+
+  saveGeometry: () => persistWindows(get().windows),
 
   resetWindows: () => {
     persistWindows([]);

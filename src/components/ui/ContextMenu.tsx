@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { useEffect, useRef } from "react";
 import type { DropdownMenuItem } from "./DropdownMenu";
 
@@ -37,12 +38,12 @@ export function ContextMenu({ open, x, y, items, onClose }: ContextMenuProps) {
   const clampedX = typeof window !== "undefined" ? Math.min(x, window.innerWidth - 230) : x;
   const clampedY = typeof window !== "undefined" ? Math.min(y, window.innerHeight - 280) : y;
 
-  return (
+  return createPortal(
     <div
       ref={menuRef}
       role="menu"
       style={{ left: Math.max(8, clampedX), top: Math.max(36, clampedY) }}
-      className="fixed z-[130] min-w-[205px] rounded-[var(--tsos-radius-sm)] border border-[var(--tsos-glass-border)] bg-[var(--tsos-glass-bg-strong)] p-1.5 shadow-[var(--tsos-glass-shadow)] backdrop-blur-[var(--tsos-glass-blur)]"
+      className="fixed z-[130] max-h-[calc(100dvh-44px)] overflow-auto min-w-[205px] rounded-[var(--tsos-radius-sm)] border border-[var(--tsos-glass-border)] bg-[var(--tsos-glass-bg-strong)] p-1.5 shadow-[var(--tsos-glass-shadow)] backdrop-blur-[var(--tsos-glass-blur)]"
     >
       {items.map((item) => (
         <div key={item.id}>
@@ -73,6 +74,6 @@ export function ContextMenu({ open, x, y, items, onClose }: ContextMenuProps) {
           </button>
         </div>
       ))}
-    </div>
+    </div>, document.body
   );
 }

@@ -2,7 +2,7 @@
   "name": "tony-stark-os",
   "version": "0.1.0-alpha",
   "private": true,
-  "description": "TONY STARK OS (TSOS) — Browser-based, AI-powered cloud desktop and productivity environment.",
+  "description": "TONY STARK OS (TSOS) \u2014 Browser-based, AI-powered cloud desktop and productivity environment.",
   "author": "arupdas0825",
   "license": "MIT",
   "homepage": "https://github.com/arupdas0825/Tony-Stark-OS#readme",
@@ -41,7 +41,9 @@
     "desktop:build:win": "npm run build && npm run desktop:prepare && electron-builder --win",
     "desktop:build:mac": "npm run build && npm run desktop:prepare && electron-builder --mac",
     "desktop:build:linux": "npm run build && npm run desktop:prepare && electron-builder --linux",
-    "release:archive": "node scripts/create-release-archive.mjs"
+    "release:archive": "node scripts/create-release-archive.mjs",
+    "predev": "node scripts/prepare-editor.mjs",
+    "prebuild": "node scripts/prepare-editor.mjs"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
@@ -51,7 +53,8 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7",
-    "zustand": "^5.1.0"
+    "zustand": "^5.1.0",
+    "monaco-editor": "0.58.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",

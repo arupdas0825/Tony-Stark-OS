@@ -8,7 +8,11 @@ import { useWorkspaceDataStore } from "@/features/desktop/data-store";
 import { useFoundationPreferencesStore } from "@/features/desktop/theme-store";
 import { VFS_PROJECTS_ID } from "@/lib/contracts/vfs";
 
-const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
+const MonacoEditor = dynamic(async () => {
+  const { default: Editor, loader } = await import("@monaco-editor/react");
+  loader.config({ paths: { vs: "/vendor/monaco/vs" } });
+  return Editor;
+}, {
   ssr: false,
   loading: () => <Skeleton className="h-full w-full" />,
 });
