@@ -129,6 +129,7 @@ test.describe("TONY STARK OS Frontend", () => {
 
     // 7. Mobile Responsiveness (390x844)
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "Home", exact: true }).click();
     await expect(page.getByRole("heading", { name: "TONY STARK OS" })).toBeVisible();
     const hasOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,

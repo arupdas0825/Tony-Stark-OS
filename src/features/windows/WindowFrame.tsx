@@ -10,12 +10,13 @@ import type { WindowState } from "@/lib/contracts/desktop";
 export interface WindowFrameProps {
   win: WindowState;
   isActive: boolean;
+  inWorkspace: boolean;
   children: ReactNode;
 }
 
 type ResizeDirection = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 
-export function WindowFrame({ win, isActive, children }: WindowFrameProps) {
+export function WindowFrame({ win, isActive, inWorkspace, children }: WindowFrameProps) {
   const focusWindow = useWindowStore((s) => s.focusWindow);
   const closeWindow = useWindowStore((s) => s.closeWindow);
   const minimizeWindow = useWindowStore((s) => s.minimizeWindow);
@@ -27,12 +28,10 @@ export function WindowFrame({ win, isActive, children }: WindowFrameProps) {
 
   const [snapPreview, setSnapPreview] = useState<"left" | "right" | "top" | null>(null);
 
-  if (win.mode === "minimized") {
-    return null;
-  }
+  const hidden = !inWorkspace || win.mode === "minimized";
 
   const handleTitlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest("button")) return;
+    if (!e.isPrimary || e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
     focusWindow(win.id);
     if (win.mode === "fullscreen") return;
 
@@ -42,10 +41,14 @@ export function WindowFrame({ win, isActive, children }: WindowFrameProps) {
     const initialY = win.bounds.y;
     let currentSnap: "left" | "right" | "top" | null = null;
 
+    const handle = e.currentTarget;
+    const pointerId = e.pointerId;
+    handle.setPointerCapture(pointerId);
     const onMove = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
       const dx = ev.clientX - startX;
       const dy = ev.clientY - startY;
-      moveWindow(win.id, initialX + dx, initialY + dy);
+      moveWindow(win.id, initialX + dx, initialY + dy, false);
 
       if (ev.clientX <= 16) {
         currentSnap = "left";
@@ -59,30 +62,39 @@ export function WindowFrame({ win, isActive, children }: WindowFrameProps) {
       setSnapPreview(currentSnap);
     };
 
-    const onUp = () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      if (currentSnap) {
+    const onUp = (event: PointerEvent) => {
+      if (event.pointerId !== pointerId) return;
+      useWindowStore.getState().saveGeometry();
+      handle.removeEventListener("lostpointercapture", onUp);
+      handle.removeEventListener("pointermove", onMove);
+      handle.removeEventListener("pointerup", onUp);
+      if (currentSnap && event.type === "pointerup") {
         snapWindow(win.id, currentSnap);
       }
       setSnapPreview(null);
     };
 
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
+    handle.addEventListener("lostpointercapture", onUp);
+    handle.addEventListener("pointermove", onMove);
+    handle.addEventListener("pointerup", onUp);
   };
 
   const handleResizePointerDown = (
     dir: ResizeDirection,
     e: React.PointerEvent<HTMLDivElement>,
   ) => {
+    if (!e.isPrimary || e.button !== 0) return;
     e.stopPropagation();
     focusWindow(win.id);
     const startX = e.clientX;
     const startY = e.clientY;
     const initial = { ...win.bounds };
 
+    const handle = e.currentTarget;
+    const pointerId = e.pointerId;
+    handle.setPointerCapture(pointerId);
     const onMove = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
       const dx = ev.clientX - startX;
       const dy = ev.clientY - startY;
       let nextX = initial.x;
@@ -106,16 +118,20 @@ export function WindowFrame({ win, isActive, children }: WindowFrameProps) {
         y: nextY,
         width: nextW,
         height: nextH,
-      });
+      }, false);
     };
 
-    const onUp = () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
+    const onUp = (event: PointerEvent) => {
+      if (event.pointerId !== pointerId) return;
+      useWindowStore.getState().saveGeometry();
+      handle.removeEventListener("lostpointercapture", onUp);
+      handle.removeEventListener("pointermove", onMove);
+      handle.removeEventListener("pointerup", onUp);
     };
 
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
+    handle.addEventListener("lostpointercapture", onUp);
+    handle.addEventListener("pointermove", onMove);
+    handle.addEventListener("pointerup", onUp);
   };
 
   const roundedClass =
@@ -138,16 +154,24 @@ export function WindowFrame({ win, isActive, children }: WindowFrameProps) {
       )}
 
       <motion.section
+        layout
+        layoutDependency={win.mode}
         role="region"
         aria-label={win.title}
+        data-active={isActive}
+        data-mode={win.mode}
         data-window-id={win.id}
         data-app-id={win.appId}
         initial={{ opacity: 0, scale: 0.96, y: 8 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
+        inert={hidden}
+        aria-hidden={hidden || undefined}
+        animate={hidden ? { opacity: 0, scale: 0.96, y: 12, transitionEnd: { visibility: "hidden" } } :
+          { visibility: "visible", opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 8 }}
-        transition={{ duration: 0.16 }}
+        transition={{ type: "spring", stiffness: 470, damping: 38, mass: 0.7 }}
         onPointerDown={() => focusWindow(win.id)}
         style={{
+          pointerEvents: hidden ? "none" : "auto",
           left: win.bounds.x,
           top: win.bounds.y,
           width: win.bounds.width,
@@ -164,7 +188,7 @@ export function WindowFrame({ win, isActive, children }: WindowFrameProps) {
         {/* Window Titlebar */}
         <div
           onPointerDown={handleTitlePointerDown}
-          onDoubleClick={() => toggleMaximizeWindow(win.id)}
+          onDoubleClick={(e) => { if (!(e.target as HTMLElement).closest("button")) toggleMaximizeWindow(win.id); }}
           className="relative z-20 flex h-10 shrink-0 cursor-grab items-center justify-between border-b border-[var(--tsos-border)] bg-[var(--tsos-surface)]/85 px-3.5 select-none active:cursor-grabbing"
         >
           <div className="group/lights relative z-20 flex items-center gap-2">
@@ -236,7 +260,7 @@ export function WindowFrame({ win, isActive, children }: WindowFrameProps) {
         </div>
 
         {/* Window Content */}
-        <div className="min-h-0 flex-1 overflow-auto bg-[var(--tsos-surface)]/75">
+        <div data-app-content className="min-h-0 flex-1 overflow-auto bg-[var(--tsos-surface)]/75">
           {children}
         </div>
 

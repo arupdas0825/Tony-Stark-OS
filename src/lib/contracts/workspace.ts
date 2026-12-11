@@ -29,7 +29,7 @@ export const WALLPAPER_CATALOG: readonly WallpaperDefinition[] = [
     subtitle: "Deep orbital midnight with subtle cyan ambient glow",
     recommendedTheme: "dark",
     previewGradient:
-      "radial-gradient(circle at 22% 18%, rgba(56,189,248,0.22), transparent 45%), radial-gradient(circle at 78% 75%, rgba(212,175,55,0.14), transparent 48%), linear-gradient(145deg, #060911 0%, #0d1524 55%, #070b14 100%)",
+      "radial-gradient(ellipse 84% 66% at 77% 126%, #216b79 0%, #123743 53%, #3b7b85 54%, transparent 55%), radial-gradient(ellipse 100% 62% at 20% 106%, #203f60 38%, #3e6684 55%, #142c48 56%, transparent 60%), linear-gradient(145deg, #080f20, #152c44 64%, #28445a)",
   },
   {
     id: "arc-cobalt",

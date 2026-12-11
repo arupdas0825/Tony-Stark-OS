@@ -75,7 +75,7 @@ export function LaunchpadOverlay({ onOpenApp }: LaunchpadOverlayProps) {
               <div>
                 <h2 className="text-xl font-semibold tracking-tight">Application Launcher</h2>
                 <p className="text-xs text-[var(--tsos-text-secondary)]">
-                  {APP_REGISTRY.length} local & intelligence modules ready
+                  {APP_REGISTRY.length} applications
                 </p>
               </div>
               <div className="flex items-center gap-3">
@@ -178,7 +178,7 @@ export function LaunchpadOverlay({ onOpenApp }: LaunchpadOverlayProps) {
                       className={`absolute right-2 top-2 rounded-full p-1 transition-opacity ${
                         isFav
                           ? "text-[var(--tsos-gold)] opacity-100"
-                          : "text-[var(--tsos-text-secondary)] opacity-0 group-hover:opacity-100"
+                          : "text-[var(--tsos-text-secondary)] opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                       }`}
                     >
                       <Star className={`h-3.5 w-3.5 ${isFav ? "fill-current" : ""}`} />
@@ -187,7 +187,7 @@ export function LaunchpadOverlay({ onOpenApp }: LaunchpadOverlayProps) {
                     <button
                       type="button"
                       onClick={() => launch(app.id)}
-                      className="flex flex-col items-center gap-2.5 focus:outline-none"
+                      className="flex flex-col items-center gap-2.5 rounded-lg"
                     >
                       <AppIcon appId={app.id} size="xl" />
                       <span className="text-xs font-medium text-[var(--tsos-text-primary)]">

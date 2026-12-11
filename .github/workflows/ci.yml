@@ -29,5 +29,11 @@ jobs:
       - name: Unit & integration tests
         run: npm test
 
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser interaction tests
+        run: npm run test:e2e -- --workers=2
+
       - name: Production Next.js build
         run: npm run build

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Eye, Pencil, Pin, Plus, Sparkles, Trash2 } from "lucide-react";
 import { Button, EmptyState, SearchInput, StatusBadge } from "@/components/ui";
 import { useWorkspaceDataStore } from "@/features/desktop/data-store";
+import { useWorkspaceStore } from "@/features/desktop/workspace-store";
 import type { SmartNote } from "@/lib/contracts/apps-data";
 
 const CATEGORIES: readonly SmartNote["category"][] = ["Work", "Personal", "Engineering", "Ideas"];
@@ -13,7 +14,8 @@ export function SmartNotesApp() {
   const saveNote = useWorkspaceDataStore((s) => s.saveNote);
   const deleteNote = useWorkspaceDataStore((s) => s.deleteNote);
 
-  const [selectedId, setSelectedId] = useState<string>(notes[0]?.id ?? "");
+  const selectedId = useWorkspaceStore((s) => s.selectedNoteId);
+  const setSelectedId = useWorkspaceStore((s) => s.selectNote);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<"All" | SmartNote["category"]>("All");
   const [previewMode, setPreviewMode] = useState(false);

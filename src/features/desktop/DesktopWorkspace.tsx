@@ -1,19 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { AnimatePresence, MotionConfig, motion } from "motion/react";
-import { ArrowLeft, Calendar, CheckSquare, LayoutGrid, Search, Sparkles, X } from "lucide-react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
+import { ArrowLeft, Calendar, ArrowUpRight, LayoutGrid, Search, Sparkles, X } from "lucide-react";
 import {
   AppIcon,
   ContextMenu,
   GlassPanel,
-  StatusBadge,
   ToastContainer,
   type DropdownMenuItem,
 } from "@/components/ui";
 import { AppRenderer } from "@/features/apps/AppRenderer";
 import { ArcCore } from "@/features/assistant/ArcCore";
-import { AssistantApp } from "@/features/assistant/AssistantApp";
+import dynamic from "next/dynamic";
 import { useTtsPlayerStore } from "@/features/assistant/tts-store";
 import { BootSequence } from "@/features/boot/BootSequence";
 import { APP_REGISTRY, getAppDefinition } from "@/features/desktop/app-registry";
@@ -39,7 +38,16 @@ import { WALLPAPER_CATALOG } from "@/lib/contracts/workspace";
 
 const DESKTOP_SHORTCUTS: readonly AppId[] = ["finder", "studio", "notes", "briefing", "connect"];
 
+const AssistantApp = dynamic(() => import("@/features/assistant/AssistantApp").then((m) => m.AssistantApp));
+const desktopQuery = "(min-width: 768px)";
+function subscribeViewport(notify: () => void) {
+  const query = window.matchMedia(desktopQuery);
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+}
+
 export function DesktopWorkspace() {
+  const systemReducedMotion = useReducedMotion();
   const aiPrefs = useFoundationPreferencesStore((s) => s.preferences);
   const toggleTheme = useFoundationPreferencesStore((s) => s.toggleTheme);
   const ttsCoreState = useTtsPlayerStore((s) => s.coreState);
@@ -63,6 +71,7 @@ export function DesktopWorkspace() {
 
   const hydrateData = useWorkspaceDataStore((s) => s.hydrate);
   const createFolder = useWorkspaceDataStore((s) => s.createFolder);
+  const toggleTask = useWorkspaceDataStore((s) => s.toggleTask);
   const tasks = useWorkspaceDataStore((s) => s.tasks);
   const events = useWorkspaceDataStore((s) => s.events);
   const vfsNodes = useWorkspaceDataStore((s) => s.vfsNodes);
@@ -74,7 +83,9 @@ export function DesktopWorkspace() {
   const closeActiveWindow = useWindowStore((s) => s.closeActiveWindow);
   const minimizeWindow = useWindowStore((s) => s.minimizeWindow);
 
-  const [mobileActiveApp, setMobileActiveApp] = useState<AppId | null>(null);
+  const desktop = useSyncExternalStore(subscribeViewport, () => window.matchMedia(desktopQuery).matches, () => true);
+  const mobileActiveApp = windows.find((w) => w.id === activeWindowId && w.workspaceId === wsPrefs.activeWorkspace)?.appId;
+  const mobileHome = () => useWindowStore.getState().minimizeAll(wsPrefs.activeWorkspace);
   const [desktopCtx, setDesktopCtx] = useState<{ open: boolean; x: number; y: number }>({
     open: false,
     x: 0,
@@ -84,6 +95,7 @@ export function DesktopWorkspace() {
   useEffect(() => {
     hydrateWs();
     hydrateWindows();
+    useWindowStore.getState().activateWorkspace(useWorkspaceStore.getState().prefs.activeWorkspace);
     void hydrateData();
   }, [hydrateWs, hydrateWindows, hydrateData]);
 
@@ -91,17 +103,43 @@ export function DesktopWorkspace() {
     (appId: AppId) => {
       recordAppLaunch(appId);
       openAppWindow(appId, wsPrefs.activeWorkspace);
-      if (typeof window !== "undefined" && window.innerWidth < 768) {
-        setMobileActiveApp(appId);
-      }
+
     },
     [openAppWindow, recordAppLaunch, wsPrefs.activeWorkspace],
   );
 
+  useEffect(() => {
+    if (!desktop) return;
+    let timer = 0;
+    const fit = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (window.matchMedia(desktopQuery).matches) useWindowStore.getState().fitViewport();
+      }, 100);
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => { clearTimeout(timer); window.removeEventListener("resize", fit); };
+  }, [desktop]);
+
   // Global keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || bootVisible || !wsPrefs.onboardingCompleted || wsPrefs.locked || document.querySelector("dialog[open]")) return;
       const mod = e.metaKey || e.ctrlKey;
+      if (e.altKey && e.code === "Backquote") {
+        const store = useWindowStore.getState();
+        const visible = store.windows.filter((win) => win.workspaceId === wsPrefs.activeWorkspace && win.mode !== "minimized");
+        const index = visible.findIndex((win) => win.id === store.activeWindowId);
+        const next = visible[(index + (e.shiftKey ? -1 : 1) + visible.length) % visible.length];
+        if (next) { e.preventDefault(); store.focusWindow(next.id); }
+        return;
+      }
+      if (mod && e.key === ",") {
+        e.preventDefault();
+        handleOpenApp("settings");
+        return;
+      }
       if (mod && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSpotlightOpen(true);
@@ -145,6 +183,7 @@ export function DesktopWorkspace() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
+    wsPrefs.activeWorkspace, bootVisible, wsPrefs.onboardingCompleted, wsPrefs.locked,
     activeWindowId,
     closeActiveWindow,
     closeAllOverlays,
@@ -158,7 +197,6 @@ export function DesktopWorkspace() {
   const wallpaper =
     WALLPAPER_CATALOG.find((w) => w.id === wsPrefs.wallpaper) ?? WALLPAPER_CATALOG[0]!;
   const assistantName = resolveAssistantDisplayName(aiPrefs);
-  const workspaceWindows = windows.filter((w) => w.workspaceId === wsPrefs.activeWorkspace);
   const desktopFolders = vfsNodes.filter(
     (n) => !n.trashed && n.parentId === VFS_DESKTOP_ID,
   );
@@ -214,7 +252,9 @@ export function DesktopWorkspace() {
     <MotionConfig reducedMotion={reducedMotionSetting}>
       <div
         style={{ background: wallpaper.previewGradient }}
-        className="relative h-dvh w-screen overflow-hidden select-none"
+        data-dock={wsPrefs.dockPosition}
+        data-reduced-motion={wsPrefs.reducedMotion}
+        className="tsos-desktop relative h-dvh w-screen overflow-hidden select-none"
         onContextMenu={(e) => {
           if ((e.target as HTMLElement).closest("[data-window-id], nav, header")) return;
           e.preventDefault();
@@ -224,8 +264,7 @@ export function DesktopWorkspace() {
         {/* Cursor-reactive background energy & grid illumination field */}
         <DesktopCursorField
           enabled={wsPrefs.backgroundEffects}
-          reducedMotion={wsPrefs.reducedMotion}
-          theme={aiPrefs.theme}
+          reducedMotion={wsPrefs.reducedMotion || Boolean(systemReducedMotion)}
         />
 
         {/* Subtle spatial grid overlay */}
@@ -263,23 +302,31 @@ export function DesktopWorkspace() {
           )}
         </AnimatePresence>
 
+        <div inert={!wsHydrated || bootVisible || !wsPrefs.onboardingCompleted || wsPrefs.locked} className="h-full">
         {/* Top Menu Bar */}
         <MenuBar onOpenApp={handleOpenApp} />
 
         {/* Desktop Canvas (Desktop / Tablet view >= 768px) */}
-        <main className="relative hidden h-full w-full pt-8 md:block">
+        {desktop && <main className="relative hidden h-full w-full pt-8 md:block">
           {/* Center ARC Reactor (sits behind windows & widgets, interactive on hover/click) */}
           <DesktopArcReactor
             assistantName={assistantName}
             voiceProfile={aiPrefs.voiceProfile}
             coreState={ttsCoreState}
             audioLevel={ttsAudioLevel}
-            reducedMotion={wsPrefs.reducedMotion}
+            reducedMotion={wsPrefs.reducedMotion || Boolean(systemReducedMotion)}
             onActivate={() => handleOpenApp("assistant")}
           />
 
+          <header className="workspace-heading">
+            <h1>Workspace {wsPrefs.activeWorkspace}</h1>
+            <button type="button" onClick={() => setSpotlightOpen(true)}>
+              <Search size={15} aria-hidden="true" /> Search workspace <kbd>Ctrl / ⌘ K</kbd>
+            </button>
+          </header>
+
           {/* Desktop Shortcut Icons (Left Column) */}
-          <div className="absolute left-5 top-14 z-10 flex flex-col gap-3">
+          <div className="desktop-shortcuts absolute left-5 top-36 z-10 flex flex-col gap-1 overflow-y-auto">
             {DESKTOP_SHORTCUTS.map((id) => {
               const def = getAppDefinition(id);
               if (!def) return null;
@@ -287,7 +334,6 @@ export function DesktopWorkspace() {
                 <button
                   key={id}
                   type="button"
-                  onDoubleClick={() => handleOpenApp(id)}
                   onClick={() => handleOpenApp(id)}
                   className="group flex w-20 flex-col items-center gap-1.5 rounded-xl p-2 text-center transition-colors hover:bg-white/10"
                 >
@@ -303,7 +349,7 @@ export function DesktopWorkspace() {
               <button
                 key={folder.id}
                 type="button"
-                onClick={() => handleOpenApp("finder")}
+                onClick={() => { useWorkspaceStore.getState().revealFile(folder.id); handleOpenApp("finder"); }}
                 className="flex w-20 flex-col items-center gap-1.5 rounded-xl p-2 text-center hover:bg-white/10"
               >
                 <AppIcon appId="finder" size="lg" />
@@ -318,69 +364,48 @@ export function DesktopWorkspace() {
           {wsPrefs.showDesktopWidgets && (
             <aside
               aria-label="Desktop Widgets"
-              className="absolute right-6 top-14 z-10 hidden w-72 flex-col gap-3 lg:flex"
+              className="absolute right-6 top-14 z-10 hidden w-64 flex-col gap-3 lg:flex"
             >
-              <GlassPanel className="p-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="h-4 w-4 text-[var(--tsos-arc-primary)]" />
-                    <span className="text-xs font-semibold">{assistantName}</span>
-                  </div>
-                  <StatusBadge tone="neutral" label={aiPrefs.voiceProfile} />
+              <GlassPanel className="agenda-panel">
+                <div className="agenda-header">
+                  <Calendar size={17} aria-hidden="true" />
+                  <h2>Agenda</h2>
+                  <button aria-label="Open Calendar and Tasks" onClick={() => handleOpenApp("calendar")}><ArrowUpRight size={16} /></button>
                 </div>
-                <p className="mt-2 text-xs text-[var(--tsos-text-secondary)]">
-                  Workspace {wsPrefs.activeWorkspace} active · Local Demo Mode
-                </p>
-                <button
-                  type="button"
-                  onClick={() => handleOpenApp("assistant")}
-                  className="mt-3 w-full rounded-lg border border-[var(--tsos-border)] bg-[var(--tsos-surface-elevated)] py-1.5 text-xs font-medium hover:border-[var(--tsos-accent)]"
-                >
-                  Open Assistant Console
-                </button>
-              </GlassPanel>
-
-              <GlassPanel className="space-y-2 p-4 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 font-semibold">
-                    <Calendar className="h-3.5 w-3.5 text-[var(--tsos-accent)]" />
-                    Schedule ({events.length})
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleOpenApp("calendar")}
-                    className="text-[11px] text-[var(--tsos-accent)] hover:underline"
-                  >
-                    Open
+                {events.length === 0 && <p className="agenda-empty">No events scheduled.</p>}
+                {[...events].sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime)).slice(0, 2).map((evt) => (
+                  <button className="agenda-event" key={evt.id} onClick={() => handleOpenApp("calendar")}>
+                    <time dateTime={`${evt.date}T${evt.startTime}`}>{evt.startTime}</time>
+                    <span>{evt.title}<small>{evt.date} · {evt.category}</small></span>
                   </button>
-                </div>
-                {events.slice(0, 2).map((evt) => (
-                  <p key={evt.id} className="truncate text-[11px] text-[var(--tsos-text-secondary)]">
-                    {evt.startTime} · {evt.title}
-                  </p>
                 ))}
-                <div className="border-t border-[var(--tsos-border)] pt-2">
-                  <span className="flex items-center gap-1.5 font-semibold">
-                    <CheckSquare className="h-3.5 w-3.5 text-[var(--tsos-gold)]" />
-                    Pending Tasks ({pendingTasks.length})
-                  </span>
+                <div className="agenda-tasks">
+                  <h3>Tasks <span>{pendingTasks.length}</span></h3>
+                  {pendingTasks.length === 0 && <p className="agenda-empty">All caught up.</p>}
+                  {pendingTasks.slice(0, 3).map((task) => (
+                    <label key={task.id}>
+                      <input type="checkbox" checked={false} onChange={() => toggleTask(task.id)} />
+                      <span>{task.title}</span>
+                    </label>
+                  ))}
                 </div>
               </GlassPanel>
             </aside>
           )}
 
           {/* Windows Layer */}
-          <AnimatePresence>
-            {workspaceWindows.map((win) => (
+          <div className="pointer-events-none fixed inset-0 z-20 [&_section]:pointer-events-auto"><AnimatePresence>
+            {windows.map((win) => (
               <WindowFrame
                 key={win.id}
                 win={win}
+                inWorkspace={win.workspaceId === wsPrefs.activeWorkspace}
                 isActive={win.id === activeWindowId}
               >
                 <AppRenderer appId={win.appId} />
               </WindowFrame>
             ))}
-          </AnimatePresence>
+          </AnimatePresence></div>
 
           {/* Floating ARC Core Quick Access */}
           <motion.button
@@ -400,16 +425,16 @@ export function DesktopWorkspace() {
             />
             <span className="text-xs font-semibold">{assistantName}</span>
           </motion.button>
-        </main>
+        </main>}
 
         {/* Mobile Touch Workspace (< 768px) */}
-        <main className="relative flex h-full flex-col pt-8 md:hidden">
+        {!desktop && <main className="relative flex h-full flex-col pt-8 md:hidden">
           {mobileActiveApp ? (
             <div className="flex min-h-0 flex-1 flex-col bg-[var(--tsos-surface)]">
               <div className="flex items-center justify-between border-b border-[var(--tsos-border)] px-3 py-2">
                 <button
                   type="button"
-                  onClick={() => setMobileActiveApp(null)}
+                  onClick={mobileHome}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--tsos-accent)]"
                 >
                   <ArrowLeft className="h-4 w-4" />
@@ -420,7 +445,7 @@ export function DesktopWorkspace() {
                 </span>
                 <button
                   type="button"
-                  onClick={() => setMobileActiveApp(null)}
+                  onClick={closeActiveWindow}
                   aria-label="Close mobile application"
                   className="rounded-md p-1 text-[var(--tsos-text-secondary)] hover:bg-red-500/15 hover:text-[var(--tsos-status-error)]"
                 >
@@ -472,7 +497,7 @@ export function DesktopWorkspace() {
           <div className="flex h-14 shrink-0 items-center justify-around border-t border-[var(--tsos-glass-border)] bg-[var(--tsos-glass-menubar)] backdrop-blur-xl">
             <button
               type="button"
-              onClick={() => setMobileActiveApp(null)}
+              onClick={mobileHome}
               className="flex flex-col items-center gap-0.5 text-[10px]"
             >
               <LayoutGrid className="h-4 w-4" />
@@ -495,7 +520,7 @@ export function DesktopWorkspace() {
               Search
             </button>
           </div>
-        </main>
+        </main>}
 
         {/* Full-screen Immersive AI Assistant Mode */}
         {assistantImmersive && (
@@ -522,6 +547,7 @@ export function DesktopWorkspace() {
           items={desktopContextItems}
           onClose={() => setDesktopCtx({ open: false, x: 0, y: 0 })}
         />
+        </div>
       </div>
     </MotionConfig>
   );

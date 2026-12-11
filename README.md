@@ -37,20 +37,18 @@ TSOS is a web application, not a native operating system or a replacement for Wi
 
 ## Project status
 
-**Current stage: local frontend prototype; external integrations under development.**
+The desktop runs locally in a browser, with a mobile app view and three workspaces. Notes, tasks, meeting minutes and files use device storage. The desktop includes window snapping, a searchable launcher, an animated reactor and an optional pointer light.
 
-| Component | Status |
+| Feature | Available behaviour |
 | --- | --- |
-| Desktop shell, menu bar, dock and desktop shortcuts | Visible in local prototype |
-| Workspace switcher and desktop widgets | Visible in local prototype |
-| Assistant window and local demo console | Visible in local prototype |
-| Window close, minimize and maximize behavior | Requires functional verification and refinement |
-| Central 3D Arc Reactor and cursor-reactive background | Planned UI enhancement |
-| Four voice presets and multilingual voice playback | Integration planned; live playback not verified |
-| Gemini AI, personal memory and external account integrations | Planned / not verified |
-| Authentication, cloud synchronization and public deployment | Planned / not verified |
+| JARVIS | Open apps, switch themes, create notes, add tasks and list pending tasks. Browser dictation fills the message field where speech recognition is supported. |
+| Voice playback | ElevenLabs speech requires a server-side API key and a voice ID for the selected profile. Configuration and playback are separate checks. |
+| Finder and Studio | Browse local files, move items between folders and edit code. The development server and production build prepare Monaco assets locally. |
+| Search | Open matching apps, notes, folders and files directly. |
+| Vision and Meetings | Inspect image dimensions on device, take meeting minutes, track action items and export Markdown. |
+| External services | Gemini chat, Google OAuth, cloud sync and mail delivery remain planned. |
 
-The current prototype can be previewed locally at `http://localhost:3000` when the development server is running. Local demo data and commands are not evidence of a live AI or cloud connection. This status table should be updated only after the relevant features have been implemented and tested.
+Use Ctrl/⌘ K to search, Alt + L for the launcher, Alt + M to minimize, and Alt + Backquote to cycle windows in the current workspace.
 
 ## Core features
 
@@ -60,7 +58,7 @@ The current prototype can be previewed locally at `http://localhost:3000` when t
 - Desktop shortcuts, application launcher, notifications and quick settings.
 - Desktop-style multitasking with draggable, resizable application windows, close/minimize/maximize/restore controls and virtual workspaces.
 - Custom wallpapers, dark and light themes, responsive layouts and persistent local preferences.
-- Original Arc Reactor-inspired centerpiece with layered cyan illumination, subtle energy pulses and cursor-reactive ambient effects (planned).
+- Original Arc Reactor-inspired centerpiece with layered cyan illumination, subtle energy pulses and cursor-reactive ambient effects.
 - Accessibility options, keyboard navigation, reduced-motion support and an option to disable visual effects.
 
 ### Intelligent workspace
@@ -184,7 +182,7 @@ The diagram shows the target architecture, including future integrations. API cr
 
 ### Run locally
 
-Once the source code has been committed to the repository:
+From a new checkout:
 
 ```bash
 git clone https://github.com/arupdas0825/Tony-Stark-OS.git

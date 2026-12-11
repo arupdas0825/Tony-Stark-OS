@@ -1,4 +1,4 @@
-const CACHE_NAME = "tsos-static-shell-v1";
+const CACHE_NAME = "tsos-static-shell-v2";
 const STATIC_ASSETS = [
   "/manifest.webmanifest",
   "/offline.html",
@@ -18,7 +18,7 @@ self.addEventListener("activate", (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))),
+        Promise.all(keys.filter((k) => k.startsWith("tsos-static-shell-") && k !== CACHE_NAME).map((k) => caches.delete(k))),
       )
       .then(() => self.clients.claim()),
   );
@@ -71,7 +71,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response.ok) {
+          if (response.ok && !/no-store|private/i.test(response.headers.get("cache-control") || "")) {
             const copy = response.clone();
             void caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           }

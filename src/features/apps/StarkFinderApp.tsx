@@ -51,6 +51,8 @@ const SIDEBAR_ITEMS: readonly SidebarView[] = [
 ];
 
 export function StarkFinderApp() {
+  const target = useWorkspaceStore((s) => s.finderTarget);
+  const [previous, setPrevious] = useState<typeof target>(null);
   const nodes = useWorkspaceDataStore((s) => s.vfsNodes);
   const createFolder = useWorkspaceDataStore((s) => s.createFolder);
   const createFile = useWorkspaceDataStore((s) => s.createFile);
@@ -111,18 +113,53 @@ export function StarkFinderApp() {
     });
   }, [nodes, view, search, sortBy]);
 
+  if (target && target !== previous) {
+    setPrevious(target);
+    const node = nodes.find((item) => item.id === target.id && !item.trashed);
+    const folder = node?.kind === "folder" ? node : nodes.find((item) => item.id === node?.parentId);
+    if (folder) {
+      setView({ type: "folder", id: folder.id, label: folder.name });
+      setSelectedId(node?.kind === "file" ? node.id : null);
+      setSearch("");
+    }
+  }
+
   const selectedNode = nodes.find((n) => n.id === selectedId) ?? null;
 
   const breadcrumbs = useMemo(() => {
     if (view.type !== "folder") return [{ id: view.type, label: view.label }];
     const chain: { id: string; label: string }[] = [];
     let current = nodes.find((n) => n.id === view.id);
-    while (current) {
+    const visited = new Set<string>();
+    while (current && !visited.has(current.id)) {
+      visited.add(current.id);
       chain.unshift({ id: current.id, label: current.name });
       current = current.parentId ? nodes.find((n) => n.id === current?.parentId) : undefined;
     }
     return chain;
   }, [nodes, view]);
+
+  const nodeInteractions = (node: VfsNode) => ({
+    tabIndex: 0,
+    draggable: !node.trashed && !node.systemFolder,
+    onDragStart: (event: React.DragEvent) => {
+      event.dataTransfer.setData("application/x-tsos-node", node.id);
+      event.dataTransfer.effectAllowed = "move";
+    },
+    onDragOver: (event: React.DragEvent) => {
+      if (node.kind === "folder" && !node.trashed && event.dataTransfer.types.includes("application/x-tsos-node")) event.preventDefault();
+    },
+    onDrop: (event: React.DragEvent) => {
+      if (node.kind !== "folder" || node.trashed) return;
+      const source = event.dataTransfer.getData("application/x-tsos-node");
+      if (source) { event.preventDefault(); moveVfsNode(source, node.id); }
+    },
+    onKeyDown: (event: React.KeyboardEvent) => {
+      if (event.target !== event.currentTarget) return;
+      if (event.key === "Enter") { event.preventDefault(); handleOpenNode(node); }
+      if (event.key === " ") { event.preventDefault(); setSelectedId(node.id); }
+    },
+  });
 
   const handleOpenNode = (node: VfsNode) => {
     if (node.trashed) return;
@@ -397,6 +434,7 @@ export function StarkFinderApp() {
                   return (
                     <div
                       key={node.id}
+                      {...nodeInteractions(node)}
                       onClick={() => setSelectedId(node.id)}
                       onDoubleClick={() => handleOpenNode(node)}
                       onContextMenu={(e) => {
@@ -465,6 +503,7 @@ export function StarkFinderApp() {
                   {visibleNodes.map((node) => (
                     <tr
                       key={node.id}
+                      {...nodeInteractions(node)}
                       onClick={() => setSelectedId(node.id)}
                       onDoubleClick={() => handleOpenNode(node)}
                       className={`cursor-pointer ${

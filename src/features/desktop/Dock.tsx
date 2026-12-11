@@ -120,6 +120,7 @@ export function Dock({ onOpenApp }: DockProps) {
     <>
       <nav
         aria-label="Application Dock"
+        data-overflow={dockAppIds.length > 12}
         className={[
           "fixed z-[95] hidden md:flex items-center gap-1.5 rounded-[20px]",
           "border border-[var(--tsos-glass-border)] bg-[var(--tsos-glass-dock)]",
@@ -195,6 +196,7 @@ export function Dock({ onOpenApp }: DockProps) {
                   e.preventDefault();
                   setContextState({ open: true, x: e.clientX, y: e.clientY, appId });
                 }}
+                title={def.title}
                 aria-label={`Open ${def.title}`}
                 style={{ transform: `scale(${scale})` }}
                 className={[

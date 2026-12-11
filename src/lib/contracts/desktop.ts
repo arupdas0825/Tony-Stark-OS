@@ -78,6 +78,7 @@ export interface WindowState {
   bounds: WindowBounds;
   restoreBounds: WindowBounds;
   mode: WindowMode;
+  previousMode?: Exclude<WindowMode, "minimized">;
   zIndex: number;
 }
 
@@ -96,5 +97,6 @@ export const WindowStateSchema = z.object({
   bounds: WindowBoundsSchema,
   restoreBounds: WindowBoundsSchema,
   mode: z.enum(WINDOW_MODES),
+  previousMode: z.enum(["normal", "maximized", "fullscreen"]).optional(),
   zIndex: z.number().int().nonnegative(),
 });

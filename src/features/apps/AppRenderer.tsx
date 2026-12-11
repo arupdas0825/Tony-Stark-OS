@@ -1,5 +1,6 @@
 "use client";
 
+import { AppBoundary } from "./AppBoundary";
 import dynamic from "next/dynamic";
 import { Skeleton } from "@/components/ui";
 import { useWorkspaceStore } from "@/features/desktop/workspace-store";
@@ -7,7 +8,7 @@ import type { AppId } from "@/lib/contracts/desktop";
 
 function LoadingPane() {
   return (
-    <div className="space-y-3 p-6">
+    <div role="status" aria-label="Loading app" className="space-y-3 p-6">
       <Skeleton className="h-6 w-48" />
       <Skeleton className="h-32 w-full" />
       <Skeleton className="h-24 w-full" />
@@ -113,6 +114,10 @@ const CatalogApp = dynamic(
 );
 
 export function AppRenderer({ appId }: { appId: AppId }) {
+  return <AppBoundary key={appId}><AppContent appId={appId} /></AppBoundary>;
+}
+
+function AppContent({ appId }: { appId: AppId }) {
   switch (appId) {
     case "finder":
       return <StarkFinderApp />;

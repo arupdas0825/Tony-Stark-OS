@@ -18,3 +18,5 @@ blob-report
 *.log
 .DS_Store
 Thumbs.db
+
+public/vendor/monaco/
